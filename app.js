@@ -141,8 +141,9 @@ let diaSel = hoje(), diaVisto = hoje(), pctAntes = 0;
 // Ordem alfabética, com Outros sempre por último.
 const TOPICOS = [['agenda', 'Agenda'], ['entretenimento', 'Entretenimento'], ['estudo', 'Estudo'], ['financas', 'Finanças'],
   ['noticias', 'Notícias'], ['saude', 'Saúde'], ['trabalho', 'Trabalho'], ['outros', 'Outros']];
-const PRONTOS = { saude: 'saude', agenda: 'agenda', estudo: 'estudo' };
+const PRONTOS = { saude: 'saude', agenda: 'agenda', estudo: 'estudo', noticias: 'noticias' };
 const RESUMO = {
+  noticias: () => { const n = novasNoticias(), e = jornal.edicoes[0]; return n ? `${n} ${n === 1 ? 'nova' : 'novas'}` : e ? horaEdicao(e.quando) : 'Ver notícias'; },
   estudo: () => db.ifmg ? fraseProva() : 'Preparação IFMG',
   saude: () => pendentes() ? `${pendentes()} para hoje` : 'Tudo em dia',
   agenda: () => { const n = db.compromissos.filter(c => c.data === hoje() && !c.feito).length; return n ? `${n} para hoje` : 'Nada para hoje'; }
@@ -923,7 +924,7 @@ function atualizarSino() {
 }
 function desenhar() {
   const [tela, aba, id, id2] = location.hash.slice(1).split('/');
-  $('#app').innerHTML = tela === 'saude' ? telaSaude(aba, id, id2) : tela === 'estudo' ? telaEstudo(aba, id, id2) : tela === 'agenda' ? telaAgenda() : tela === 'ajustes' ? telaAjustes() : telaInicio(tela === 'hoje');
+  $('#app').innerHTML = tela === 'saude' ? telaSaude(aba, id, id2) : tela === 'noticias' ? telaNoticias() : tela === 'estudo' ? telaEstudo(aba, id, id2) : tela === 'agenda' ? telaAgenda() : tela === 'ajustes' ? telaAjustes() : telaInicio(tela === 'hoje');
   atualizarSino(); mostrarFotos();
   pontoAtual = -1;
   const b = $('[data-pct]');
@@ -1175,6 +1176,7 @@ const ACOES = {
   ...ACOES_COMIDA,
   ...ACOES_MEDIDAS,
   ...ACOES_ESTUDO,
+  ...ACOES_NOTICIAS,
   dia: b => { rascunho = null; diaSel = b.dataset.dia; mesVisto = diaSel.slice(0, 7); desenhar(); $(`[data-dia="${diaSel}"]`)?.focus({ preventScroll: true }); },
   mes: b => { mesVisto = iso(new Date(+mesVisto.slice(0, 4), +mesVisto.slice(5) - 1 + +b.dataset.n, 1)).slice(0, 7); desenhar(); $(`[data-n="${b.dataset.n}"]`).focus({ preventScroll: true }); },
   'ir-hoje': () => { diaSel = hoje(); mesVisto = diaSel.slice(0, 7); desenhar(); },
@@ -1315,7 +1317,7 @@ addEventListener('hashchange', e => {
 const digitando = () => $('#app').contains(document.activeElement) && document.activeElement.matches('input,textarea,select');
 function atualizar() {
   if (diaVisto !== hoje()) { diaVisto = diaSel = hoje(); mesVisto = diaSel.slice(0, 7); }
-  if (!folha.open && !digitando()) desenhar();
+  if (!folha.open && !digitando() && !naTelaNoticias() && !$('#app details[open]')) desenhar();
   localAuto();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) atualizar(); });
@@ -1327,6 +1329,7 @@ incluirIniciais();
 prepararCalorias();
 desenhar();
 localAuto();
+buscarNoticias();
 navigator.storage?.persist?.();
 if ('serviceWorker' in navigator) {
   // Quando chega uma versão nova, recarrega sozinho (menos com um formulário aberto).

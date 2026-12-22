@@ -51,7 +51,7 @@ INTERESSE = re.compile(r'federal|federais|\bcnu\b|\bifmg\b|instituto federal|pro
 # Alguns canais misturam assuntos: nestes sites, a matéria precisa estar na seção certa.
 SECOES = {'Agência Brasil': {'ciencia': '/pesquisa-e-inovacao/', 'saude': '/saude/', 'educacao': '/educacao/'},
           'G1': {'ciencia': '/ciencia/', 'saude': '/saude/', 'educacao': '/educacao/', 'concursos': '/concursos|/trabalho-e-carreira/', 'jogos': '/games/|/pop-arte/'}}
-PRECISA = {'academico': ACADEMICO, 'concursos': re.compile(r'concurso|edital|seletiv|vagas|\bcnu\b|servidor|banca|inscric')}
+PRECISA = {'academico': ACADEMICO, 'concursos': re.compile(r'concurso|edital|seletiv|\bcnu\b')}
 
 
 def sem_acento(s):
@@ -59,7 +59,7 @@ def sem_acento(s):
 
 
 def texto(s, limite):
-    s = re.sub(r'(?s)^\s*<img[^>]*>\s*<br ?/?>[^<]{0,250}<br ?/?>', '', html.unescape(s or ''))  # legenda da foto
+    s = re.sub(r'^\s*<img[^>]*>\s*<br ?/?>[^\n<]{0,300}\n[^\n<]{0,90}\n', '', html.unescape(s or ''))  # legenda e crédito da foto (G1)
     s = html.unescape(html.unescape(re.sub(r'(?s)<(script|style).*?</\1>|<[^>]+>', ' ', html.unescape(s or ''))))
     s = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', s)).strip()
     s = re.sub(r'\s*(O post .* apareceu primeiro|The post .* appeared first|\[…\]|\[\.\.\.\]|Leia mais).*$', '', s).strip()
@@ -135,7 +135,7 @@ def ler(fonte):
         titulo, link = texto(t('title'), 180), seguro(link)
         if titulo and link and data:
             saida.append({'assunto': assunto, 'fonte': site, 'titulo': titulo, 'resumo': texto(t('description') or t('summary') or corpo, 170),
-                          'link': link, 'imagem': seguro(imagem(item, corpo + t('description'))), 'data': data, 'bruto': t('description')})
+                          'link': link, 'imagem': seguro(imagem(item, corpo + t('description'))), 'data': data})
     return fonte, saida, 'ok'
 
 
@@ -211,9 +211,6 @@ def main(arquivo):
         print(f'::warning::só {len(noticias)} notícias encontradas')
     if not noticias:
         sys.exit('Nenhuma notícia: mantida a edição anterior.')
-    for f, itens, _ in lidas:
-        if f[1] == 'G1' and itens:
-            print('BRUTO', repr(itens[0]['bruto'][:500]))
     for n in noticias:  # foto que não abre dá lugar ao desenho do assunto, no app
         if n['imagem'] and not foto_abre(n['imagem']):
             print('foto não abre:', n['imagem'])
