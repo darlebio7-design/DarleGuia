@@ -21,8 +21,6 @@ FONTES = [  # assunto, nome do site, canal
     ('academico', 'Pesquisa FAPESP', 'https://revistapesquisa.fapesp.br/feed/'),
     ('academico', 'The Conversation', 'https://theconversation.com/br/articles.atom'),
     ('academico', 'Jornal da Unesp', 'https://jornal.unesp.br/feed/'),
-    ('academico', 'CAPES', 'https://www.gov.br/capes/pt-br/assuntos/noticias/RSS'),
-    ('academico', 'CNPq', 'https://www.gov.br/cnpq/pt-br/assuntos/noticias/RSS'),
     ('academico', 'Jornal da Unicamp', 'https://jornal.unicamp.br/feed/'),
     ('saude', 'Agência Brasil', 'https://agenciabrasil.ebc.com.br/rss/saude/feed.xml'),
     ('saude', 'G1', 'https://g1.globo.com/rss/g1/saude/'),
@@ -58,6 +56,7 @@ def sem_acento(s):
 
 
 def texto(s, limite):
+    s = re.sub(r'(?s)^\s*<img[^>]*>\s*<br ?/?>[^<]{0,250}<br ?/?>', '', html.unescape(s or ''))  # legenda da foto
     s = html.unescape(html.unescape(re.sub(r'(?s)<(script|style).*?</\1>|<[^>]+>', ' ', html.unescape(s or ''))))
     s = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', s)).strip()
     s = re.sub(r'\s*(O post .* apareceu primeiro|The post .* appeared first|\[…\]|\[\.\.\.\]|Leia mais).*$', '', s).strip()
@@ -100,6 +99,15 @@ def seguro(u):
     u = html.unescape((u or '').strip())
     u = 'https://' + u[7:] if u.startswith('http://') else u
     return u if re.match(r'https://[^\s"\'<>]+$', u) and len(u) < 900 else ''
+
+
+def foto_abre(u):
+    try:
+        r = urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0 (compatible; LeitorRSS/1.0)', 'Accept': 'image/*'})
+        with urllib.request.urlopen(r, timeout=15) as f:
+            return (f.headers.get('Content-Type') or '').startswith('image/') and len(f.read(2048)) > 500
+    except Exception:
+        return False
 
 
 def ler(fonte):
@@ -192,6 +200,10 @@ def main(arquivo):
         print(f'::warning::só {len(noticias)} notícias encontradas')
     if not noticias:
         sys.exit('Nenhuma notícia: mantida a edição anterior.')
+    for n in noticias:  # foto que não abre dá lugar ao desenho do assunto, no app
+        if n['imagem'] and not foto_abre(n['imagem']):
+            print('foto não abre:', n['imagem'])
+            n['imagem'] = ''
     iso = lambda d: d.strftime('%Y-%m-%dT%H:%M:%SZ')
     nova = {'quando': iso(agora), 'folga': folga, 'noticias': [{**{k: n[k] for k in ('assunto', 'fonte', 'titulo', 'resumo', 'link', 'imagem')}, 'data': iso(n['data'])} for n in noticias]}
     for n in nova['noticias']:
