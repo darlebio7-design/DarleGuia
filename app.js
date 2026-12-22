@@ -57,6 +57,7 @@ const TRACOS = {
   mais: '<path d="M12 5v14M5 12h14"/>',
   comprimido: '<circle cx="12" cy="12" r="8.500"/><path d="M18 6L6 18"/><path d="M18 6a8.500 8.500 0 0 1-12 12z" fill="currentColor"/>',
   capsula: '<g transform="rotate(-45 12 12)"><rect x="2" y="7.500" width="20" height="9" rx="4.500"/><path d="M12 7.500H6.500a4.500 4.500 0 0 0 0 9H12z" fill="currentColor"/></g>',
+  po: '<path d="M7 3h10v4H7zM6 7h12l1 3v11H5V10zM5 13h14M5 18h14"/>',
   gotas: '<path d="M12 3s6.500 7 6.500 11.500a6.500 6.500 0 0 1-13 0C5.500 10 12 3 12 3z"/>',
   injecao: '<path d="M15 3l6 6M18 6l-3 3M9 7l8 8-6 5-7-7zM4 20l3-3M12 10l2 2M9.500 12.500l2 2"/>',
   xarope: '<path d="M9 3h6v4H9zM8 7h8l1.500 4v10h-11V11zM6.500 14h11"/>',
@@ -210,7 +211,7 @@ function telaSaude(aba, id, id2) {
   if (aba === 'glicemia') return telaGlicemia();
   const sub = SAUDE.find(x => x[0] === aba);
   if (sub) {
-    const corpo = { med: abaMed,  sup: () => abaItens('sup'), calorias: abaCalorias, medidas: abaMedidas }[aba];
+    const corpo = { med: () => abaMed('med'),  sup: () => abaMed('sup'), calorias: abaCalorias, medidas: abaMedidas }[aba];
     return `${cabecalho(sub[1], 'saude')}<div class="corpo">${corpo()}</div>`;
   }
   return `<header class="cab capa"><button class="volta" data-ir="" aria-label="Voltar ao menu"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Saúde</h1>${ATLETA}</header>
@@ -443,28 +444,33 @@ function telaCardio(k) {
     <section><h2>Registros</h2><div class="lista">${l.map(x => linha('cardio', x.id, `${x.min} min`, juntar(quandoCardio(x), ritmo(x), x.obs))).join('')}</div></section>` : ''}</div>`;
 }
 
-const FORMAS = { comprimido: 'Comprimido', capsula: 'Cápsula', gotas: 'Gotas', xarope: 'Líquido', injecao: 'Injeção' };
+const FORMAS = { comprimido: 'Comprimido', capsula: 'Cápsula', po: 'Pó', gotas: 'Gotas', xarope: 'Líquido', injecao: 'Injeção' };
 const MOMENTOS = ['Em jejum', 'Café da manhã', 'Almoço', 'Lanche', 'Jantar', 'Ao deitar'];
 const CAPSULA = '<svg class="capsula" viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="90" r="88" fill="#dc2f2f" opacity=".2"/><circle cx="90" cy="90" r="67" fill="#dc2f2f"/><g transform="rotate(-45 90 90)"><path d="M90 71H61a19 19 0 0 0 0 38h29z" fill="#fff"/><path d="M90 71h29a19 19 0 0 1 0 38H90z" fill="#8f1717"/></g></svg>';
-function abaMed() {
-  const dia = hoje(), l = db.itens.filter(i => i.tipo === 'med'), ds = doses(dia).filter(d => d.i.tipo === 'med'), n = ds.filter(d => feito(dia, d.chave)).length;
+const POTE = '<svg class="capsula" viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="90" r="88" fill="#dc2f2f" opacity=".2"/><circle cx="90" cy="90" r="67" fill="#dc2f2f"/><rect x="62" y="48" width="56" height="17" rx="5" fill="#fff"/><rect x="58" y="69" width="64" height="64" rx="11" fill="#8f1717"/><rect x="58" y="83" width="64" height="34" fill="#fff"/><path d="M93 86L80 102h9l-2 12 13-16h-9z" fill="#dc2f2f"/></svg>';
+const PADRAO = { med: 'comprimido', sup: 'capsula' };
+// Tipo pelo texto da dose, usado ao colar uma lista.
+const formaPela = (dose, tipo) => /c[aá]psula/i.test(dose) ? 'capsula' : /gota/i.test(dose) ? 'gotas' : /comprimido/i.test(dose) ? 'comprimido' : /\d\s*(g|gramas?|scoops?)\b/i.test(dose) ? 'po' : PADRAO[tipo];
+function abaMed(tipo) {
+  const med = tipo === 'med', um = med ? 'medicamento' : 'suplemento';
+  const dia = hoje(), l = db.itens.filter(i => i.tipo === tipo), ds = doses(dia).filter(d => d.i.tipo === tipo), n = ds.filter(d => feito(dia, d.chave)).length;
   const fora = l.filter(i => !ds.some(d => d.i === i));
   const cartao = ({ i, h, chave }, k) => {
     const f = feito(dia, chave), id = esc(i.id), nome = esc(i.nome), quando = juntar(i.momentos?.[h], h);
     return `<div class="dose ${f ? 'tomada' : ''}"><button class="ponto" data-act="marcar" data-dia="${dia}" data-chave="${esc(chave)}" aria-pressed="${!!f}" aria-label="Tomei ${nome}, ${esc(quando)}"><span class="marca">${icone('ok')}</span></button>
-      <div class="remedio tom${Math.min(2, Math.floor(k * 3 / ds.length))}">${icone(FORMAS[i.forma] ? i.forma : 'comprimido')}<span class="txt"><b>${nome}</b><span>${esc(quando)}</span>${i.dose ? `<span>${esc(i.dose)}</span>` : ''}${f ? `<span class="st">Tomado${f === true ? '' : ` às ${esc(f)}`}</span>` : h < agora() ? '<span class="st">Não marcado</span>' : ''}</span>
+      <div class="remedio tom${Math.min(2, Math.floor(k * 3 / ds.length))}">${icone(FORMAS[i.forma] ? i.forma : PADRAO[tipo])}<span class="txt"><b>${nome}</b><span>${esc(quando)}</span>${i.dose ? `<span>${esc(i.dose)}</span>` : ''}${f ? `<span class="st">Tomado${f === true ? '' : ` às ${esc(f)}`}</span>` : h < agora() ? '<span class="st">Não marcado</span>' : ''}</span>
       <span class="botoes"><button data-act="lembretes" data-id="${id}" aria-label="Criar lembrete de ${nome}">${icone('sino')}</button><button data-act="item" data-id="${id}" aria-label="Editar ${nome}">${icone('lapis')}</button></span></div></div>`;
   };
-  return `<div class="topo-med">${CAPSULA}<h2>${ds.length ? 'Remédios de hoje' : 'Nenhum remédio para hoje'}</h2>${ds.length ? `<p>${n} de ${ds.length} tomados</p>` : ''}</div>
+  return `<div class="topo-med">${med ? CAPSULA : POTE}<h2>${ds.length ? (med ? 'Remédios de hoje' : 'Suplementos de hoje') : `Nenhum ${med ? 'remédio' : um} para hoje`}</h2>${ds.length ? `<p>${n} de ${ds.length} tomados</p>` : ''}</div>
     ${ds.length ? `<div class="doses">${ds.map(cartao).join('')}</div>` : ''}
-    <button class="novo-med" data-act="item" data-tipo="med"><i>${icone('mais')}</i>Adicionar medicamento</button>
+    <button class="novo-med" data-act="item" data-tipo="${tipo}"><i>${icone('mais')}</i>Adicionar ${um}</button>
     ${fora.length ? `<section><h2>Outros dias e pausados</h2><div class="lista">${fora.map(i => linha('item', i.id, i.nome, juntar(i.pausado && 'pausado', i.dose, i.horarios.join(', '), diasTexto(i.dias), db.ciclos.find(c => c.id === i.ciclo)?.nome))).join('')}</div></section>` : ''}
-    <section>${l.some(i => !i.pausado) ? `<button class="botao claro" data-act="lembretes" data-tipo="med">Criar todos os lembretes</button>
-    <p class="dica">O sino cria o alarme de um remédio e este botão cria o de todos, no Calendário do iPhone. Se mudar um horário aqui, ajuste lá também.</p>` : ''}
-    <button class="botao claro" data-act="colar-med">Colar uma lista</button></section>`;
+    <section>${l.some(i => !i.pausado) ? `<button class="botao claro" data-act="lembretes" data-tipo="${tipo}">Criar todos os lembretes</button>
+    <p class="dica">O sino cria o alarme de um ${med ? 'remédio' : um} e este botão cria o de todos, no Calendário do iPhone. Se mudar um horário aqui, ajuste lá também.</p>` : ''}
+    <button class="botao claro" data-act="colar-med" data-tipo="${tipo}">Colar uma lista</button></section>`;
 }
-// Uma linha por remédio: nome; dose; horário e momento, separados por vírgula.
-function lerLista(texto) {
+// Uma linha por item: nome; dose; horário e momento, separados por vírgula.
+function lerLista(texto, tipo) {
   return texto.split('\n').map(x => x.trim()).filter(Boolean).map(linha => {
     const [nome, dose = '', hs = ''] = linha.split(';').map(x => x.trim()), momentos = {}, horarios = [];
     for (const p of hs.split(',')) {
@@ -473,28 +479,19 @@ function lerLista(texto) {
       const h = `${m[1].padStart(2, '0')}:${m[2]}`; horarios.push(h); if (mo) momentos[h] = mo;
     }
     if (!nome) throw linha;
-    return { tipo: 'med', nome, dose, forma: 'comprimido', horarios: [...new Set(horarios)].sort(), momentos, dias: [0, 1, 2, 3, 4, 5, 6], ciclo: '', obs: '', pausado: false };
+    return { tipo, nome, dose, forma: formaPela(dose, tipo), horarios: [...new Set(horarios)].sort(), momentos, dias: [0, 1, 2, 3, 4, 5, 6], ciclo: '', obs: '', pausado: false };
   });
 }
-function formColar() {
-  abrir('Colar uma lista', `<p class="dica">Uma linha por remédio, com nome, dose e horários separados por ponto e vírgula. Exemplo:<br>Vitamina; 1 comprimido; 08:00 Café da manhã</p>
+function formColar(tipo) {
+  const med = tipo === 'med';
+  abrir('Colar uma lista', `<p class="dica">Uma linha por ${med ? 'remédio' : 'suplemento'}, com nome, dose e horários separados por ponto e vírgula. Exemplo:<br>Vitamina; 1 comprimido; 08:00 Café da manhã</p>
     <label>Lista<textarea name="lista" rows="6" required></textarea></label>`, f => {
-    let l; try { l = lerLista(val(f, 'lista')); } catch (x) { return erro(`Não entendi esta linha:\n${x}`); }
-    const novos = l.filter((x, n) => !db.itens.some(i => i.tipo === 'med' && semAcento(i.nome) === semAcento(x.nome)) && l.findIndex(y => semAcento(y.nome) === semAcento(x.nome)) === n);
-    if (!novos.length) return erro('Esses remédios já estão cadastrados.');
+    let l; try { l = lerLista(val(f, 'lista'), tipo); } catch (x) { return erro(`Não entendi esta linha:\n${x}`); }
+    const novos = l.filter((x, n) => !db.itens.some(i => i.tipo === tipo && semAcento(i.nome) === semAcento(x.nome)) && l.findIndex(y => semAcento(y.nome) === semAcento(x.nome)) === n);
+    if (!novos.length) return erro(`Esses ${med ? 'remédios' : 'suplementos'} já estão cadastrados.`);
     novos.forEach(x => db.itens.push({ id: novoId(), desde: hoje(), ...x }));
-    avisar(`${novos.length} ${novos.length === 1 ? 'remédio adicionado' : 'remédios adicionados'}`);
+    avisar(`${novos.length} ${`${med ? 'remédio' : 'suplemento'}${novos.length === 1 ? ' adicionado' : 's adicionados'}`}`);
   });
-}
-
-function abaItens(tipo) {
-  const l = db.itens.filter(i => i.tipo === tipo), ds = linhasDoses(hoje(), tipo);
-  return `${ds ? `<section><h2>Para tomar hoje</h2><div class="lista">${ds}</div></section>` : ''}
-  <section>${l.length ? `<h2>Meus suplementos</h2><div class="lista">${l.map(i => linha('item', i.id, i.nome, juntar(i.pausado && 'pausado', i.dose, i.horarios.join(', '), diasTexto(i.dias), db.ciclos.find(c => c.id === i.ciclo)?.nome))).join('')}</div>`
-    : '<p class="vazio">Cadastre o suplemento, a dose e os horários. Ele aparece aqui e em Hoje para você marcar quando tomar.</p>'}
-    <button class="botao" data-act="item" data-tipo="${tipo}">Novo suplemento</button>
-    ${l.some(i => !i.pausado) ? `<button class="botao claro" data-act="lembretes" data-tipo="${tipo}">Criar lembretes no Calendário</button>
-    <p class="dica">Gera um arquivo com alarmes nos horários cadastrados, para abrir no Calendário do iPhone. Se mudar um horário aqui, ajuste lá também.</p>` : ''}</section>`;
 }
 
 function linhaCiclo(c, dia = hoje()) {
@@ -1134,7 +1131,7 @@ function formMedida(m) {
 function formItem(i, tipo) {
   tipo = i?.tipo || tipo; const nome = tipo === 'med' ? 'medicamento' : 'suplemento';
   abrir(`${i ? 'Editar' : 'Novo'} ${nome}`, `${campo('Nome', 'nome', i?.nome, 'required')}${campo('Dose', 'dose', i?.dose, 'placeholder="Ex.: 1 comprimido"')}
-    ${tipo === 'med' ? `<label>Tipo<select name="forma">${Object.entries(FORMAS).map(([k, n]) => `<option value="${k}" ${k === i?.forma ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
+    ${`<label>Tipo<select name="forma">${Object.entries(FORMAS).map(([k, n]) => `<option value="${k}" ${k === (i?.forma || PADRAO[tipo]) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`}
     <div class="campo">Horários<div id="horas">${(i?.horarios || ['08:00']).map(h => htmlHora(h, i?.momentos?.[h])).join('')}</div><button type="button" class="link" data-act="mais-hora">Adicionar horário</button></div>
     ${semana(i?.dias || [0, 1, 2, 3, 4, 5, 6])}
     ${db.ciclos.length ? `<label>Ciclo<select name="ciclo"><option value="">Nenhum (uso contínuo)</option>${db.ciclos.map(c => `<option value="${esc(c.id)}" ${c.id === i?.ciclo ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}</select></label>` : ''}
@@ -1285,7 +1282,7 @@ const ACOES = {
   'mais-hora': () => $('#horas').insertAdjacentHTML('beforeend', htmlHora()),
   tirar: b => b.closest('.item').remove(),
   'tirar-hora': b => b.closest('.item-hora').remove(),
-  'colar-med': formColar,
+  'colar-med': b => formColar(b.dataset.tipo),
   'colar-trat': formColarPlano,
   tratamento: b => formTratamento(achar('tratamentos', b.dataset.id)),
   aplicacao: b => formAplicacao(achar('aplicacoes', b.dataset.id), b.dataset.trat),
