@@ -1,11 +1,12 @@
 'use strict';
 /* ---------- dados (ficam só neste aparelho) ---------- */
 const CHAVE = 'darleguia';
-const VAZIO = { versao: 1, treinos: [], cardios: [], itens: [], ciclos: [], compromissos: [], calorias: [], cargas: [], medidas: [], sessoes: [], feitos: {} };
+const VAZIO = { versao: 1, treinos: [], cardios: [], itens: [], ciclos: [], compromissos: [], calorias: [], cargas: [], medidas: [], sessoes: [], exames: [], glicemias: [], feitos: {} };
 
 function valido(d) {
   return d && typeof d === 'object' && ['treinos', 'cardios', 'itens', 'ciclos'].every(k => Array.isArray(d[k])) &&
-    d.feitos && typeof d.feitos === 'object' && ['ocultos', 'compromissos', 'calorias', 'cargas', 'medidas', 'sessoes'].every(k => d[k] === undefined || Array.isArray(d[k])) &&
+    d.feitos && typeof d.feitos === 'object' && ['ocultos', 'compromissos', 'calorias', 'cargas', 'medidas', 'sessoes', 'exames', 'glicemias'].every(k => d[k] === undefined || Array.isArray(d[k])) &&
+    (d.exames || []).every(x => Array.isArray(x.resultados)) &&
     d.treinos.every(t => Array.isArray(t.dias) && Array.isArray(t.exercicios)) &&
     d.itens.every(i => Array.isArray(i.dias) && Array.isArray(i.horarios));
 }
@@ -152,7 +153,8 @@ const SAUDE = [
   ['ciclos', 'Ciclo', '#2583d8', () => { const n = db.ciclos.filter(c => cicloAtivo(c, hoje())).length; return n ? `${n} em andamento` : 'Nenhum ativo'; }],
   ['sup', 'Suplementos', '#1f9d63', () => resumoDoses('sup')],
   ['calorias', 'Contagem de Calorias', '#f08a1d', () => `${num(kcalDo(hoje()))}${db.metaKcal ? ` de ${num(db.metaKcal)}` : ''} kcal`],
-  ['medidas', 'Peso e Medidas', '#2583d8', () => { const p = db.medidas.filter(m => m.peso).sort(porData).at(-1); return p ? `${num(p.peso)} kg em ${curta(p.data)}` : 'Registrar peso'; }]
+  ['medidas', 'Peso e Medidas', '#2583d8', () => { const p = db.medidas.filter(m => m.peso).sort(porData).at(-1); return p ? `${num(p.peso)} kg em ${curta(p.data)}` : 'Registrar peso'; }],
+  ['resultados', 'Resultados', '#e0487f', () => { const g = glicemias()[0]; return g ? `Glicemia ${num(g.valor)} em ${curta(g.data)}` : 'Exames e glicemia'; }]
 ];
 const num = n => Number(n).toLocaleString('pt-BR');
 const kcalDo = dia => db.calorias.filter(c => c.data === dia).reduce((t, c) => t + Number(c.kcal), 0);
@@ -167,6 +169,9 @@ const DESENHOS = {
   med: '<g transform="rotate(-45 26 32)"><path fill="var(--i)" d="M26 21h13a11 11 0 0 1 0 22H26z"/><path fill="var(--i)" opacity=".5" d="M26 21H13a11 11 0 0 0 0 22h13z"/><path d="M30 26h9" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g><circle cx="49" cy="48" r="11" fill="var(--i)"/><path d="M42.500 48h13" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
   ciclos: '<g fill="none" stroke="var(--i)" stroke-width="7"><path d="M10 34a22 22 0 0 1 37-17.500"/><path d="M54 30a22 22 0 0 1-37 17.500" opacity=".55"/></g><path fill="var(--i)" d="M54 6v18H36z"/><path fill="var(--i)" opacity=".55" d="M10 58V40h18z"/><path d="M32 24v9l6 4" fill="none" stroke="var(--i)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
   sup: '<rect x="15" y="5" width="34" height="11" rx="3" fill="var(--i)" opacity=".55"/><path fill="var(--i)" d="M18 18h28c4 2 6 5 6 9v26a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6V27c0-4 2-7 6-9z"/><rect x="12" y="29" width="40" height="20" fill="#fff"/><path fill="var(--i)" d="M34.500 31L25 41h6l-1.500 7L39 38h-6z"/>',
+  resultados: '<rect x="10" y="8" width="44" height="52" rx="8" fill="var(--i)"/><rect x="16" y="15" width="32" height="39" rx="3" fill="#fff"/><rect x="22" y="4" width="20" height="10" rx="5" fill="var(--i)"/><path d="M20 42l6-8 6 5 5-11 7 7" fill="none" stroke="var(--i)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 48h16M21 22h9" stroke="var(--i)" stroke-width="3" stroke-linecap="round" opacity=".45"/>',
+  exames: '<path d="M9 6h20v36a10 10 0 0 1-20 0z" fill="var(--i)" opacity=".3"/><path d="M9 26h20v16a10 10 0 0 1-20 0z" fill="var(--i)"/><rect x="6" y="4" width="26" height="7" rx="3.500" fill="var(--i)"/><circle cx="16" cy="35" r="2.500" fill="#fff"/><circle cx="22" cy="43" r="2" fill="#fff"/><rect x="36" y="20" width="24" height="38" rx="5" fill="var(--i)"/><path d="M42 30h12M42 38h12M42 46h7" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+  glicemia: '<rect x="24" y="12" width="35" height="48" rx="10" fill="var(--i)"/><rect x="30" y="19" width="23" height="18" rx="4" fill="#fff"/><path d="M33 29h4l3-5 3 8 2-3h5" stroke="var(--i)" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"/><circle cx="41.500" cy="48" r="5" fill="#fff"/><path d="M14 5s10 11 10 19a10 10 0 0 1-20 0C4 16 14 5 14 5z" fill="#dc2f2f" stroke="var(--papel)" stroke-width="2.500"/><path d="M9.500 24a4.500 4.500 0 0 0 4 4.500" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/>',
   medidas: '<rect x="5" y="8" width="54" height="50" rx="10" fill="var(--i)"/><path d="M14 30a18 18 0 0 1 36 0z" fill="#fff"/><path d="M32 29l7-9" stroke="var(--i)" stroke-width="3.500" stroke-linecap="round"/><path d="M16 44h32M22 50h20" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6"/>',
   calorias: '<path fill="var(--i)" d="M34 3c2 10 17 17 17 35a19 19 0 0 1-38 2c0-9 5-13 7-20 3 2 5 5 5.500 8C31 22 35 13 34 3z"/><path fill="#fff" opacity=".85" d="M33 31c1 6 8 9 8 17a9 9 0 0 1-18 0c0-5 3-7 4-10 2 1 3 2 3.500 4 2-3 3-6 2.500-11z"/>'
 };
@@ -197,6 +202,9 @@ function telaSaude(aba, id, id2) {
   if (aba === 'treino') aba = 'treinos';
   if (aba === 'cardio') return CARDIOS[id] ? telaCardio(id) : telaCardios(id === 'registro');
   if (aba === 'treinos') return telaTreinos(id === 'registro');
+  if (aba === 'resultados') return `${cabecalho('Resultados', 'saude')}<div class="corpo"></div>${painelResultados()}`;
+  if (aba === 'exames') return telaExames();
+  if (aba === 'glicemia') return telaGlicemia();
   const sub = SAUDE.find(x => x[0] === aba);
   if (sub) {
     const corpo = { med: abaMed, ciclos: abaCiclos, sup: () => abaItens('sup'), calorias: abaCalorias, medidas: abaMedidas }[aba];
@@ -523,6 +531,62 @@ function telaEvolucao(id) {
 
 const MEDIDAS = [['peso', 'Peso', 'kg'], ['gordura', 'Gordura', '%'], ['cintura', 'Cintura', 'cm'], ['abdomen', 'Abdômen', 'cm'], ['quadril', 'Quadril', 'cm'], ['peito', 'Peito', 'cm'], ['braco', 'Braço', 'cm'], ['coxa', 'Coxa', 'cm'], ['panturrilha', 'Panturrilha', 'cm']];
 let medidaVista = 'peso';
+/* ---------- resultados: exames e glicemia ---------- */
+const glicemias = () => [...db.glicemias].sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora));
+const dataLonga = d => deIso(d).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+function painelResultados() {
+  const n = db.exames.length, g = glicemias()[0];
+  return `<nav class="painel" aria-label="Resultados"><div>${[['exames', 'Exames', '#2583d8', n ? `${n} ${n === 1 ? 'registrado' : 'registrados'}` : 'Registrar exame'], ['glicemia', 'Glicemia Capilar', '#1f9d63', g ? `${num(g.valor)} em ${curta(g.data)}` : 'Registrar glicemia']]
+    .map(([k, nome, cor, info]) => `<button data-ir="saude/${k}" style="--i:${cor}"><b>${nome}</b><svg viewBox="0 0 64 64" fill="none" aria-hidden="true">${DESENHOS[k]}</svg><small>${info}</small></button>`).join('')}</div></nav>`;
+}
+function telaExames() {
+  const l = [...db.exames].sort((a, b) => b.data.localeCompare(a.data));
+  return `${cabecalho('Exames', 'saude/resultados')}<div class="corpo"><button class="botao" data-act="exame" style="margin:0 0 16px">Novo exame</button>
+    ${l.length ? l.map(x => `<section class="plano exame"><div class="plano-topo"><span class="nome-dia"><small>${juntar(dataLonga(x.data), esc(x.local))}</small><b>${esc(x.nome)}</b></span><button class="editar" data-act="exame" data-id="${esc(x.id)}" aria-label="Editar ${esc(x.nome)}">${icone('lapis')}</button></div>
+      ${x.resultados.length ? `<dl>${x.resultados.map(y => `<div><dt>${esc(y.item || 'Resultado')}${y.ref ? `<small>Referência: ${esc(y.ref)}</small>` : ''}</dt><dd>${esc(juntar(y.valor, y.un).replace(' · ', ' '))}</dd></div>`).join('')}</dl>` : '<p class="nota">Sem resultado anotado</p>'}${x.obs ? `<p class="nota">${esc(x.obs)}</p>` : ''}</section>`).join('')
+      : '<p class="vazio">Anote o nome do exame, a data e cada resultado. Um exame pode ter vários resultados, como o hemograma.</p>'}</div>`;
+}
+const htmlRes = (y = {}) => `<div class="item"><div class="dupla"><label>Item<input data-r="item" value="${esc(y.item)}" placeholder="Ex.: HDL" autocomplete="off"></label><label>Resultado<input data-r="valor" value="${esc(y.valor)}" autocomplete="off"></label></div>
+  <div class="dupla"><label>Unidade<input data-r="un" value="${esc(y.un)}" placeholder="Ex.: mg/dL" autocomplete="off"></label><label>Referência<input data-r="ref" value="${esc(y.ref)}" autocomplete="off"></label></div>
+  <button type="button" class="tirar" data-act="tirar-res">Remover resultado</button></div>`;
+function formExame(x) {
+  abrir(x ? 'Editar exame' : 'Novo exame', `${campo('Exame', 'nome', x?.nome, 'required placeholder="Ex.: Colesterol" list="nomes-exames"')}
+    <datalist id="nomes-exames">${[...new Set([...db.exames.map(y => y.nome), 'Hemograma', 'Glicemia de jejum', 'Hemoglobina glicada', 'Colesterol e triglicerídeos', 'Creatinina e ureia', 'TGO e TGP', 'TSH e T4 livre', 'Vitamina D', 'Vitamina B12', 'Ácido úrico', 'Urina'])].map(n => `<option>${esc(n)}</option>`).join('')}</datalist>
+    <div class="dupla">${campo('Data', 'data', x?.data || hoje(), 'type="date" required')}${campo('Local (opcional)', 'local', x?.local)}</div>
+    <div class="campo">Resultados<div id="res" style="margin-top:6px">${(x ? x.resultados : [{}]).map(htmlRes).join('')}</div><button type="button" class="link" data-act="mais-res">Adicionar resultado</button></div>${obs(x?.obs)}`,
+  f => {
+    const resultados = $$('#res .item', f).map(d => Object.fromEntries($$('[data-r]', d).map(i => [i.dataset.r, i.value.trim()])));
+    if (resultados.some(y => !y.valor && (y.item || y.un || y.ref))) return erro('Há um item sem resultado. Preencha o resultado ou remova o item.');
+    gravar('exames', x, { nome: val(f, 'nome'), data: val(f, 'data'), local: val(f, 'local'), resultados: resultados.filter(y => y.valor), obs: val(f, 'obs') });
+  }, remover('exames', x));
+}
+
+const MOMENTOS_GLI = ['Em jejum', 'Depois do café', 'Antes do almoço', 'Depois do almoço', 'Antes do jantar', 'Depois do jantar', 'Ao deitar', 'Madrugada'];
+let momentoVisto = '';
+const camposGlicemia = g => `${campo('Glicemia (mg/dL)', 'valor', g.valor, 'type="number" min="10" max="999" step="1" inputmode="numeric" required')}
+  <label>Momento<select name="momento"><option value="">Não informar</option>${MOMENTOS_GLI.map(m => `<option ${m === g.momento ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
+  <div class="dupla">${campo('Dia', 'data', g.data, 'type="date" required')}${campo('Horário', 'hora', g.hora, 'type="time" required')}</div>${obs(g.obs)}`;
+const lerGlicemia = f => ({ valor: Number(val(f, 'valor')), momento: val(f, 'momento'), data: val(f, 'data'), hora: val(f, 'hora'), obs: val(f, 'obs') });
+function telaGlicemia() {
+  const todas = glicemias(), ms = MOMENTOS_GLI.filter(m => todas.some(g => g.momento === m));
+  if (!ms.includes(momentoVisto)) momentoVisto = '';
+  const l = todas.filter(g => !momentoVisto || g.momento === momentoVisto), ini = iso(somar(new Date(), -6));
+  const media = x => x.length ? num(Math.round(x.reduce((t, g) => t + g.valor, 0) / x.length)) : '–', vs = l.map(g => g.valor);
+  const n = (rot, v) => `<div><small>${rot}</small><b>${v}</b></div>`;
+  const pts = l.slice(0, 60).reverse().map(g => ({ data: g.data, v: g.valor, f: (Number(g.hora.slice(0, 2)) + Number(g.hora.slice(3)) / 60) / 24, rot: juntar(curta(g.data), g.hora, !momentoVisto && g.momento) }));
+  return `${cabecalho('Glicemia Capilar', 'saude/resultados')}<div class="corpo">
+    <svg class="ilustra" style="--i:#1f9d63" viewBox="0 0 64 64" fill="none" aria-hidden="true">${DESENHOS.glicemia}</svg>
+    <form class="quadro" data-glicemia>${camposGlicemia(rascunho || { data: hoje(), hora: agora() })}<button class="botao">Salvar</button></form>
+    ${todas.length ? `${ms.length > 1 ? `<nav class="abas" aria-label="Momento">${['', ...ms].map(m => `<button data-act="ver-momento" data-m="${m}" aria-current="${m === momentoVisto}">${m || 'Todas'}</button>`).join('')}</nav>` : ''}
+    <div class="numeros">${n('Média 7 dias', media(l.filter(g => g.data >= ini && g.data <= hoje())))}${n('Menor', num(Math.min(...vs)))}${n('Maior', num(Math.max(...vs)))}</div>
+    <section>${grafico(pts, 'mg/dL', momentoVisto || 'Glicemia', !!momentoVisto)}</section>
+    <section><h2>Registros</h2><div class="lista">${l.map(g => linha('glicemia', g.id, `${num(g.valor)} mg/dL`, juntar(`${SEM[deIso(g.data).getDay()]}, ${curta(g.data)}`, g.hora, g.momento, g.obs))).join('')}</div></section>` : ''}</div>`;
+}
+function formGlicemia(g) {
+  abrir(g ? 'Editar glicemia' : 'Registrar glicemia', camposGlicemia(g || { data: hoje(), hora: agora() }), f => gravar('glicemias', g, lerGlicemia(f)),
+    g && (() => { if (!confirm(`Apagar a glicemia de ${curta(g.data)}, ${g.hora}?`)) return false; db.glicemias = db.glicemias.filter(x => x !== g); }));
+}
+
 function abaMedidas() {
   const l = [...db.medidas].sort(porData), com = MEDIDAS.filter(([k]) => l.some(m => m[k]));
   const [k, nome, un] = com.find(m => m[0] === medidaVista) || com[0] || [];
@@ -535,19 +599,19 @@ function abaMedidas() {
 // Gráfico de linha de uma série. Tocar ou arrastar mostra o valor de cada data;
 // os mesmos valores estão na lista de registros abaixo dele.
 let pontosGraf = [];
-function grafico(pts, un, nome) {
+function grafico(pts, un, nome, compara = true) {
   const L = 340, A = 190, x0 = 40, x1 = L - 16, y0 = A - 26, y1 = 14, vs = pts.map(p => p.v);
   let mi = Math.min(...vs), ma = Math.max(...vs);
   if (mi === ma) { mi -= 1; ma += 1; }
   const bruto = (ma - mi) / 3, pot = 10 ** Math.floor(Math.log10(bruto)), passo = [1, 2, 2.5, 5, 10].map(m => m * pot).find(p => p >= bruto);
   mi = Math.max(0, Math.floor(mi / passo) * passo); ma = Math.ceil(ma / passo) * passo;
-  const dias = diasEntre(pts[0].data, pts.at(-1).data) || 1;
-  const X = d => pts.length === 1 ? (x0 + x1) / 2 : x0 + diasEntre(pts[0].data, d) / dias * (x1 - x0), Y = v => y0 - (v - mi) / (ma - mi) * (y0 - y1);
-  pontosGraf = pts.map(p => ({ ...p, x: X(p.data), y: Y(p.v), un }));
+  const pos = p => diasEntre(pts[0].data, p.data) + (p.f || 0) - (pts[0].f || 0), dias = pos(pts.at(-1)) || 1; // f: fração do dia
+  const X = p => pts.length === 1 ? (x0 + x1) / 2 : x0 + pos(p) / dias * (x1 - x0), Y = v => y0 - (v - mi) / (ma - mi) * (y0 - y1);
+  pontosGraf = pts.map(p => ({ ...p, x: X(p), y: Y(p.v), un }));
   let grade = '';
   for (let n = 0; n <= Math.round((ma - mi) / passo); n++) { const v = mi + n * passo; grade += `<path class="g" d="M${x0} ${Y(v)}H${x1}"/><text x="${x0 - 8}" y="${Y(v) + 4}" text-anchor="end">${num(Math.round(v * 100) / 100)}</text>`; }
   const u = pontosGraf.at(-1);
-  return `<figure class="grafico"><figcaption><span>${nome}</span><b id="leitura">${num(u.v)} ${un}</b><small id="leitura-data">${curta(u.data)}</small>${pts.length > 1 ? `<small>${variacao(vs[0], vs.at(-1), un)} desde ${curta(pts[0].data)}</small>` : ''}</figcaption>
+  return `<figure class="grafico"><figcaption><span>${nome}</span><b id="leitura">${num(u.v)} ${un}</b><small id="leitura-data">${u.rot || curta(u.data)}</small>${compara && pts.length > 1 ? `<small>${variacao(vs[0], vs.at(-1), un)} desde ${curta(pts[0].data)}</small>` : ''}</figcaption>
     <svg id="graf" viewBox="0 0 ${L} ${A}" tabindex="0" role="img" aria-label="${nome}: de ${num(vs[0])} para ${num(vs.at(-1))} ${un}, ${pts.length} registros. Use as setas para ver cada data.">${grade}
     <text x="${pts.length > 1 ? x0 : (x0 + x1) / 2}" y="${A - 6}" text-anchor="${pts.length > 1 ? 'start' : 'middle'}">${curta(pts[0].data)}</text>${pts.length > 1 ? `<text x="${x1}" y="${A - 6}" text-anchor="end">${curta(u.data)}</text>` : ''}
     <path id="mira" class="mira" d="M${u.x} ${y1}V${y0}"/><path class="l" d="M${pontosGraf.map(p => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L')}"/>
@@ -557,7 +621,7 @@ let pontoAtual = -1;
 function focarPonto(n) {
   const p = pontosGraf[n]; if (!p || !$('#graf')) return;
   pontoAtual = n;
-  $('#leitura').textContent = `${num(p.v)} ${p.un}`; $('#leitura-data').textContent = curta(p.data);
+  $('#leitura').textContent = `${num(p.v)} ${p.un}`; $('#leitura-data').textContent = p.rot || curta(p.data);
   $('#mira').setAttribute('d', `M${p.x} 14V164`); $('#foco').setAttribute('cx', p.x); $('#foco').setAttribute('cy', p.y);
 }
 function apontar(e) {
@@ -724,7 +788,7 @@ function formLocal() {
 }
 function escolherNovo() {
   folha.innerHTML = `<form><div class="folha-topo"><h2 id="folha-titulo">Adicionar</h2><button type="button" class="link" data-act="fechar">Cancelar</button></div>
-    <div class="lista">${[['compromisso', 'Compromisso'], ['item', 'Medicamento', 'med'], ['item', 'Suplemento', 'sup'], ['treino', 'Treino'], ['cardio', 'Cardio'], ['ciclo', 'Ciclo'], ['caloria', 'Alimento (calorias)'], ['medida', 'Peso e medidas']]
+    <div class="lista">${[['compromisso', 'Compromisso'], ['item', 'Medicamento', 'med'], ['item', 'Suplemento', 'sup'], ['treino', 'Treino'], ['cardio', 'Cardio'], ['ciclo', 'Ciclo'], ['caloria', 'Alimento (calorias)'], ['medida', 'Peso e medidas'], ['glicemia', 'Glicemia capilar'], ['exame', 'Exame']]
     .map(([a, n, t]) => `<button type="button" class="linha" data-act="${a}" ${t ? `data-tipo="${t}"` : ''}><b>${n}</b></button>`).join('')}</div></form>`;
   folha.showModal();
 }
@@ -1026,6 +1090,11 @@ const ACOES = {
   fechar: () => folha.close(),
   apagar: () => { if (aoApagar() === false) return; salvar(); folha.close(); desenhar(); },
   'mais-ex': () => { $('#exs').insertAdjacentHTML('beforeend', htmlEx()); $('#exs .item:last-child input').focus(); },
+  exame: b => formExame(achar('exames', b.dataset.id)),
+  glicemia: b => formGlicemia(achar('glicemias', b.dataset.id)),
+  'ver-momento': b => { momentoVisto = b.dataset.m; desenhar(); },
+  'mais-res': () => { $('#res').insertAdjacentHTML('beforeend', htmlRes()); $('#res .item:last-child input').focus(); },
+  'tirar-res': b => b.closest('.item').remove(),
   'mais-hora': () => $('#horas').insertAdjacentHTML('beforeend', htmlHora()),
   tirar: b => b.closest('.item').remove(),
   'tirar-hora': b => b.closest('.item-hora').remove(),
@@ -1063,12 +1132,17 @@ folha.addEventListener('input', e => {
   recalcular(f);
 });
 $('#app').addEventListener('input', e => {
-  const f = e.target.closest('[data-cardio]');
+  const f = e.target.closest('[data-cardio],[data-glicemia]');
   if (!f) return;
   recalcular(f);
-  rascunho = Object.fromEntries(['min', 'data', 'hora', 'km', 'obs'].filter(k => f.elements[k]).map(k => [k, f.elements[k].value]));
+  rascunho = Object.fromEntries(['min', 'data', 'hora', 'km', 'obs', 'valor', 'momento'].filter(k => f.elements[k]).map(k => [k, f.elements[k].value]));
 });
 $('#app').addEventListener('submit', e => {
+  const g = e.target.closest('[data-glicemia]');
+  if (g) {
+    e.preventDefault(); gravar('glicemias', null, lerGlicemia(g));
+    rascunho = null; momentoVisto = ''; salvar(); document.activeElement.blur(); desenhar(); return avisar('Glicemia salva');
+  }
   const f = e.target.closest('[data-cardio]'); if (!f) return;
   e.preventDefault();
   if (kmInvalido(f)) return erro('Confira a distância. Exemplo: 5,2');

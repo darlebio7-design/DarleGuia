@@ -294,3 +294,15 @@ form.quadro .botao{margin-bottom:0}
 dialog form>.dica{margin-bottom:14px}
 .numeros.calculo{grid-template-columns:1fr 1fr;background:var(--fundo);border-radius:12px;padding:12px 6px}
 dialog .numeros.calculo{background:var(--papel)}
+/* resultados */
+.ilustra{display:block;width:92px;margin:0 auto 14px}
+.editar{width:48px;height:48px;display:grid;place-items:center;flex:none}
+.editar .icone{width:21px;height:21px}
+.exame .nome-dia{display:block;padding:6px 0;overflow-wrap:anywhere}
+.exame dl{margin:0}
+.exame dl>div{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:11px 16px;border-bottom:1px solid var(--linha)}
+.exame dl>div:last-child{border:0}
+.exame dt,.exame dd{min-width:0;overflow-wrap:anywhere;margin:0}
+.exame dt small{display:block;color:var(--suave);font-size:14px}
+.exame dd{font-weight:700;text-align:right;max-width:55%}
+.exame .nota{padding:11px 16px;color:var(--suave);border-top:1px solid var(--linha)}
