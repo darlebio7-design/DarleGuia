@@ -563,15 +563,15 @@ function formExame(x) {
 
 const MOMENTOS_GLI = ['Em jejum', 'Depois do café', 'Antes do almoço', 'Depois do almoço', 'Antes do jantar', 'Depois do jantar', 'Ao deitar', 'Madrugada'];
 let momentoVisto = '';
-// Meta: valor abaixo de db.metaGli.geral; depois das refeições pode ter outra. Menos de 70 nunca conta como "na meta".
-const metaGli = m => { const x = db.metaGli || { geral: 99 }; return m?.startsWith('Depois') && x.depois || x.geral || 0; };
+// Meta em jejum: valor abaixo de db.metaGli.geral. Depois das refeições só há meta se for definida; nos outros momentos, não há. Menos de 70 nunca conta como "na meta".
+const metaGli = m => { const x = db.metaGli || { geral: 99 }; return (m === 'Em jejum' ? x.geral : m?.startsWith('Depois') ? x.depois : 0) || 0; };
 const BAIXA = 70;
 const naMeta = g => g.valor >= BAIXA && g.valor < metaGli(g.momento);
 const situacao = g => g.valor < BAIXA ? `<small class="sit fora">Baixa: menos de ${BAIXA}</small>` : !metaGli(g.momento) ? '' : naMeta(g) ? '<small class="sit">Na meta</small>' : '<small class="sit fora">Fora da meta</small>';
 function formMetaGli() {
   const x = db.metaGli || { geral: 99 }, a = 'type="number" min="71" max="400" step="1" inputmode="numeric"';
-  abrir('Meta de glicemia', `${campo('Abaixo de (mg/dL)', 'geral', x.geral || '', a)}${campo('Depois das refeições, abaixo de (opcional)', 'depois', x.depois || '', a)}
-    <p class="dica">Sem o segundo valor, a mesma meta vale para todos os momentos. Deixe os dois em branco para tirar a meta.</p>`,
+  abrir('Meta de glicemia', `${campo('Em jejum, abaixo de (mg/dL)', 'geral', x.geral || '', a)}${campo('Depois das refeições, abaixo de (opcional)', 'depois', x.depois || '', a)}
+    <p class="dica">A meta usa o momento marcado em cada medição. Deixe um campo em branco para ficar sem aquela meta.</p>`,
   f => { db.metaGli = { geral: Number(val(f, 'geral')) || 0, depois: Number(val(f, 'depois')) || 0 }; });
 }
 const camposGlicemia = g => `${campo('Glicemia (mg/dL)', 'valor', g.valor, 'type="number" min="10" max="999" step="1" inputmode="numeric" required')}
@@ -588,11 +588,11 @@ function telaGlicemia() {
   const pts = l.slice(0, 60).reverse().map(g => ({ data: g.data, v: g.valor, f: (Number(g.hora.slice(0, 2)) + Number(g.hora.slice(3)) / 60) / 24, rot: juntar(curta(g.data), g.hora, !momentoVisto && g.momento) }));
   return `${cabecalho('Glicemia Capilar', 'saude/resultados')}<div class="corpo">
     <svg class="ilustra" style="--i:#1f9d63" viewBox="0 0 64 64" fill="none" aria-hidden="true">${DESENHOS.glicemia}</svg>
-    <button class="meta-gli" data-act="meta-gli"><span>${metaGli() ? `Meta: abaixo de <b>${metaGli()} mg/dL</b>${metaGli('Depois') !== metaGli() ? `<br>Depois das refeições: abaixo de <b>${metaGli('Depois')} mg/dL</b>` : ''}` : metaGli('Depois') ? `Meta depois das refeições: abaixo de <b>${metaGli('Depois')} mg/dL</b>` : 'Definir meta de glicemia'}</span>${icone('lapis')}</button>
+    <button class="meta-gli" data-act="meta-gli"><span>${[['Em jejum', 'Meta em jejum'], ['Depois do café', 'Meta depois das refeições']].filter(([m]) => metaGli(m)).map(([m, t]) => `${t}: abaixo de <b>${metaGli(m)} mg/dL</b>`).join('<br>') || 'Definir meta de glicemia'}</span>${icone('lapis')}</button>
     <form class="quadro" data-glicemia>${camposGlicemia(rascunho || { data: hoje(), hora: agora() })}<button class="botao">Salvar</button></form>
     ${todas.length ? `${ms.length > 1 ? `<nav class="abas" aria-label="Momento">${['', ...ms].map(m => `<button data-act="ver-momento" data-m="${m}" aria-current="${m === momentoVisto}">${m || 'Todas'}</button>`).join('')}</nav>` : ''}
     <div class="numeros">${n('Média 7 dias', media(sete))}${n('Menor', num(Math.min(...vs)))}${n('Maior', num(Math.max(...vs)))}</div>
-    ${sete.some(g => metaGli(g.momento)) ? `<p class="na-meta">Últimos 7 dias: <b>${sete.filter(naMeta).length} de ${sete.filter(g => metaGli(g.momento)).length}</b> na meta</p>` : ''}
+    ${sete.some(g => metaGli(g.momento)) ? `<p class="na-meta">Últimos 7 dias: <b>${sete.filter(naMeta).length} de ${sete.filter(g => metaGli(g.momento)).length}</b> ${momentoVisto || metaGli('Depois do café') ? '' : 'em jejum '}na meta</p>` : ''}
     <section>${grafico(pts, 'mg/dL', momentoVisto || 'Glicemia', !!momentoVisto, meta)}</section>
     <section><h2>Registros</h2><div class="lista">${l.map(g => linha('glicemia', g.id, `${num(g.valor)} mg/dL`, juntar(`${SEM[deIso(g.data).getDay()]}, ${curta(g.data)}`, g.hora, g.momento, g.obs), situacao(g))).join('')}</div></section>` : ''}</div>`;
 }
