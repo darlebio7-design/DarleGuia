@@ -516,9 +516,52 @@ small.paga,.contas small.paga{color:var(--ok);font-weight:600}
 .conta-topo strong{display:block;font-size:26px;line-height:1.3;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .cartoes-fin svg{width:54px;height:54px;flex:none}
 .conta-topo+.dica.cola{margin:0 0 12px}
-.repete{display:flex;align-items:center;gap:12px;min-height:44px}
-.repete input{width:24px;height:24px;flex:none;accent-color:var(--marca)}
-.painel.painel-largo svg{width:100%;height:auto;max-width:280px}
-.painel.painel-largo b{font-size:19px}
-.painel.painel-largo small{font-size:15px}
 .contas+section,.botao+section,.cena-fin+section{margin-top:24px}
+.painel.painel-largo svg{width:100%;height:auto;max-width:280px}
+.painel.painel-largo button:first-child{grid-column:1/-1}
+.painel.painel-largo button:first-child b{font-size:18px}
+.painel.painel-largo button:last-child:nth-child(odd){grid-column:auto}
+/* cartão Nu Bank: escuro e roxo nos dois temas */
+body.roxo{color-scheme:dark;--fundo:#13111c;--papel:#1f1b2e;--tinta:#fff;--suave:#aaa3bf;--linha:#322c47;--marca:#7a3fe0;--destaque:#c3a0ff;--claro:#362a58;--barra:#241d3a}
+.roxo .cab{background:none}
+.tela-nu{padding-top:0}
+.total-nu{text-align:center;margin:-8px 0 16px}
+.total-nu small{display:block;color:var(--suave);font-size:15px}
+.total-nu strong{font-size:32px;line-height:1.25;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.cartao-nu{aspect-ratio:1.62;max-width:330px;margin:0 auto 20px;padding:20px;border-radius:20px;background:linear-gradient(125deg,#5a35c4 0%,#9a3db4 48%,#4a34c0 100%);color:#fff;display:flex;flex-direction:column;justify-content:space-between;text-align:left;box-shadow:0 12px 28px #5a2fc455}
+.cartao-nu>span{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.cartao-nu>span:first-child{align-items:center}
+.cartao-nu>span:first-child b{font-size:21px}
+.cartao-nu>span>span{min-width:0}
+.cartao-nu small{font-size:14px;display:block}
+.cartao-nu b{overflow-wrap:anywhere}
+.cartao-nu>svg{width:86px}
+.cartao-nu i{flex:none;width:52px;height:32px;background:radial-gradient(circle at 16px 16px,#ffffffb3 15.5px,#0000 16px),radial-gradient(circle at 36px 16px,#ffffff66 15.5px,#0000 16px)}
+.chave-nu{display:grid;grid-template-columns:1fr 1fr;max-width:250px;margin:8px auto 20px;padding:3px;border-radius:26px;background:var(--marca)}
+.chave-nu button{min-height:44px;border-radius:23px;font-weight:700;color:#fff}
+.chave-nu [aria-current=true]{background:#13111c}
+.gastos-nu{border-radius:26px}
+.gastos-nu .linha{padding:12px 16px}
+.gastos-nu .linha>svg:first-child{width:44px;height:44px}
+.gastos-nu .valor{color:#ff7285}
+.roxo .barras-fin{height:168px;gap:8px}
+.roxo .barras-fin i{width:100%;max-width:44px;border-radius:8px 8px 3px 3px;background:#5b3f96}
+.roxo .barras-fin .atual i{background:linear-gradient(#a24fe0,#5a3bd0)}
+.roxo .barras-fin i{flex:none}
+.divide-nu{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 8px;margin-top:12px}
+.divide-nu div{width:calc(25% - 6px);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-width:0}
+.divide-nu b{width:64px;height:64px;border-radius:50%;background:var(--papel);border:1px solid var(--linha);display:grid;place-items:center;color:#ff7285;font-size:17px}
+.divide-nu small{font-size:13px;color:var(--suave);max-width:100%;overflow-wrap:anywhere}
+.pe-nu{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;padding:8px 8px 8px 22px;border:1px solid var(--linha);border-radius:34px;background:var(--papel)}
+.pe-nu small{display:block;color:var(--suave);font-size:13px}
+.pe-nu span{min-width:0}
+.pe-nu b{font-size:18px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.pe-nu button{flex:none;min-height:48px;padding:0 18px;border:2px solid var(--marca);border-radius:26px;font-weight:700;font-size:15px}
+.abre-cartao{display:block;width:100%;background:#13111c;color:#fff;border-radius:22px;padding:18px}
+.abre-cartao>span{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.abre-cartao .cartao-nu{margin-bottom:14px;box-shadow:none}
+.abre-cartao>span small{color:#c4bdd8;font-size:15px}
+.abre-cartao>span b{font-size:18px}
+.conta-topo small.atraso{color:var(--destaque)}
+.conta-topo small.paga{color:var(--ok)}
+@media (prefers-color-scheme:dark){.conta-topo small.paga{color:#5fd39c}}

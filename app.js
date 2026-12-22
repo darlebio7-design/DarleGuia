@@ -926,6 +926,7 @@ function atualizarSino() {
 }
 function desenhar() {
   const [tela, aba, id, id2] = location.hash.slice(1).split('/');
+  document.body.classList.toggle('roxo', tela === 'financas' && aba === 'cartao');
   $('#app').innerHTML = tela === 'saude' ? telaSaude(aba, id, id2) : tela === 'financas' ? telaFinancas(aba, id) : tela === 'noticias' ? telaNoticias() : tela === 'estudo' ? telaEstudo(aba, id, id2) : tela === 'agenda' ? telaAgenda() : tela === 'ajustes' ? telaAjustes() : telaInicio(tela === 'hoje');
   atualizarSino(); mostrarFotos();
   pontoAtual = -1;
