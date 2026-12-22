@@ -51,6 +51,9 @@ const TRACOS = {
   trabalho: '<rect x="2.500" y="7" width="19" height="13" rx="2"/><path d="M8.500 7V5a1.500 1.500 0 0 1 1.500-1.500h4A1.500 1.500 0 0 1 15.500 5v2M2.500 11.500c3 1.700 5.500 2.300 8 2.400M21.500 11.500c-3 1.700-5.500 2.300-8 2.400M10.500 12.500h3v3h-3z"/>',
   outros: '<rect x="3" y="3" width="7" height="7" rx="1.500"/><rect x="14" y="3" width="7" height="7" rx="1.500"/><rect x="3" y="14" width="7" height="7" rx="1.500"/><path d="M17.500 14v7M14 17.500h7"/>',
   pino: '<path d="M12 21.500c-4.500-5-7-8.300-7-11.500a7 7 0 0 1 14 0c0 3.200-2.500 6.500-7 11.500z"/><circle cx="12" cy="10" r="2.500"/>',
+  lapis: '<path d="M4 20l1-4.500L16.300 4.200a2 2 0 0 1 2.900 0l.6.6a2 2 0 0 1 0 2.900L8.500 19z"/>',
+  play: '<path d="M7 5l12 7-12 7z"/>',
+  grafico: '<path d="M4 4v16h16M7.500 15l3.500-4 3 2.500L19 8"/>',
   bandeira: '<path d="M5 21.500V3.500h13l-3 4.500 3 4.500H5"/>',
   ok: '<path d="M5 12.5l5 5 9-11"/>'
 };
@@ -179,13 +182,16 @@ function barraDoDia() {
   return `<button class="progresso" data-ir="hoje" aria-label="Progresso de hoje: ${pct}%. ${frase}"><span class="cima"><b>Seu dia</b><b>${pct}%</b></span>
     <span class="trilho"><i data-pct="${pct}" style="width:${pctAntes}%"></i></span><small>${frase}</small></button>`;
 }
-function telaSaude(aba, id) {
+function telaSaude(aba, id, id2) {
+  if (aba === 'exercicio') { const t = achar('treinos', id), e = t?.exercicios.find(x => x.id === id2); if (e) return telaExercicio(t, e); aba = 'treinos'; }
+  if (aba === 'registro') { const x = achar('sessoes', id); if (x) return telaRegistro(x); aba = 'treinos'; id = 'registro'; }
   if (aba === 'evolucao') return telaEvolucao(id);
   if (aba === 'treino' && db.treinos.some(t => t.id === id)) return telaTreino(id);
   if (aba === 'treino') aba = 'treinos';
+  if (aba === 'treinos') return telaTreinos(id === 'registro');
   const sub = SAUDE.find(x => x[0] === aba);
   if (sub) {
-    const corpo = { treinos: abaTreinos, cardio: abaCardio, med: () => abaItens('med'), ciclos: abaCiclos, sup: () => abaItens('sup'), calorias: abaCalorias, medidas: abaMedidas }[aba];
+    const corpo = { cardio: abaCardio, med: () => abaItens('med'), ciclos: abaCiclos, sup: () => abaItens('sup'), calorias: abaCalorias, medidas: abaMedidas }[aba];
     return `${cabecalho(sub[1], 'saude')}<div class="corpo">${corpo()}</div>`;
   }
   return `<header class="cab capa"><button class="volta" data-ir="" aria-label="Voltar ao menu"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Saúde</h1>${ATLETA}</header>
@@ -249,7 +255,7 @@ function telaTreino(id) {
     const c = cargaDe(dia, e.id), ss = seriesDe(c), u = ultimaAntes(dia, e.id), us = seriesDe(u);
     const cel = (k, i, rot, prev) => `<input data-serie="${i}" data-campo="${k}" type="number" min="0" step="any" inputmode="decimal" value="${esc(decimal(ss[i]?.[k]) ?? '')}" placeholder="${esc(us[i]?.[k] || prev || '')}" aria-label="${rot} da série ${i + 1}, ${esc(e.nome)}">`;
     return `<section class="exe ${feito(dia, chaveEx(t, e)) ? 'feito' : ''}" data-ex="${esc(e.id)}" data-dia="${dia}" data-chave-ex="${esc(chaveEx(t, e))}">
-      <div class="exe-topo"><span class="txt"><b>${n + 1}. ${esc(e.nome)}</b>${u ? `<small>Última vez: ${esc(textoCarga(u))}</small>` : ''}</span>${checaEx(dia, t, e)}</div>
+      <div class="exe-topo"><button class="abre" data-ir="saude/exercicio/${esc(id)}/${esc(e.id)}">${mini(e)}<span class="txt"><b>${n + 1}. ${esc(e.nome)}</b><small>${u ? `Última vez: ${esc(textoCarga(u))}` : 'Ver como fazer'}</small></span></button>${checaEx(dia, t, e)}</div>
       <div class="series"><small>Série</small><small>Peso (kg)</small><small>Repetições</small>${SERIES.map(i => `<b>${i + 1}</b>${cel('kg', i, 'Peso', e.carga)}${cel('reps', i, 'Repetições', e.reps)}`).join('')}</div></section>`;
   }).join('');
   return `${cabecalho(esc(t.nome), 'saude/treinos')}<div class="corpo">${topo}
@@ -297,16 +303,77 @@ function abaHoje() {
 const detEx = e => juntar(`3 séries${e.reps ? ` de ${e.reps}` : ''}`, e.carga && `${e.carga} kg`);
 const linha = (act, id, nome, sub, extra = '') => `<button class="linha" data-act="${act}" data-id="${esc(id)}"><span class="txt"><b>${esc(nome)}</b><small>${esc(sub)}</small>${extra}</span></button>`;
 
-function abaTreinos() {
-  // Segunda primeiro; sem dia fixo, por último.
-  const ordem = t => t.dias.length ? Math.min(...t.dias.map(d => (d + 6) % 7)) : 9;
-  const ts = [...db.treinos].sort((a, b) => ordem(a) - ordem(b)), h = new Date().getDay();
-  const cartao = t => `<div class="lista dia-treino ${t.dias.includes(h) ? 'eh-hoje' : ''}"><button class="linha" data-ir="saude/treino/${esc(t.id)}"><span class="txt"><b>${esc(t.nome)}</b><small>${t.dias.includes(h) ? 'hoje' : diasTexto(t.dias)} · ${t.exercicios.length} ${t.exercicios.length === 1 ? 'exercício' : 'exercícios'}</small></span><span class="seta">›</span></button>${botaoTreino(t)}</div>`;
-  const hist = [...db.sessoes].sort((a, b) => b.inicio - a.inicio).slice(0, 10);
-  return `<section>${ts.length ? ts.map(cartao).join('') : '<p class="vazio">Crie seus treinos e escolha os dias da semana. No dia certo, eles também aparecem em Hoje.</p>'}
-    <button class="botao claro" data-act="treino">Novo treino</button></section>
-  ${hist.length ? `<section><h2>Últimos treinos</h2><div class="lista">${hist.map(s => linha('sessao', s.id, s.nome, juntar(`${SEM[deIso(s.data).getDay()]}, ${curta(s.data)}`, duracao(s.seg), `${s.feitos} de ${s.total} feitos`))).join('')}</div></section>` : ''}
-  ${listaEvolucao()}`;
+/* Desenho e músculos de cada exercício vêm de exercicios.js. */
+const MODELO_POR_NOME = new Map(Object.entries(CATALOGO).flatMap(([k, c]) => [c.t, ...Object.keys(c.nomes)].map(n => [semAcento(n), k])));
+const modeloDe = e => e.modelo === 'nenhum' ? null : CATALOGO[e.modelo] ? e.modelo : MODELO_POR_NOME.get(semAcento(e.nome)) || null;
+const avisoDesenho = e => { const c = CATALOGO[modeloDe(e)], n = c && Object.keys(c.nomes).find(x => semAcento(x) === semAcento(e.nome)); return n ? c.nomes[n] : ''; };
+const mini = e => { const k = modeloDe(e); return k ? `<span class="mini" style="background-image:url(exercicios/${k}.webp)"></span>` : `<svg class="mini sem" viewBox="0 0 64 64" aria-hidden="true" style="--i:var(--suave)">${DESENHOS.treinos}</svg>`; };
+const DIAS_LONGOS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+const seletor = (itens, attr, atual, nome) => `<nav class="seletor" aria-label="${nome}">${itens.map(([k, n]) => `<button ${attr}="${k}" aria-current="${k === atual}">${n}</button>`).join('')}</nav>`;
+
+function telaTreinos(registro) {
+  return `${cabecalho('Treino', 'saude')}<div class="corpo">${seletor([['saude/treinos', 'Plano'], ['saude/treinos/registro', 'Registro']], 'data-ir', registro ? 'saude/treinos/registro' : 'saude/treinos', 'Treino')}${registro ? listaRegistros() : planoSemana()}</div>`;
+}
+function planoSemana() {
+  // O dia de hoje vem primeiro e a semana segue dele; sem dia fixo, por último.
+  const h = new Date().getDay(), falta = t => t.dias.length ? Math.min(...t.dias.map(d => (d - h + 7) % 7)) : 9;
+  const ts = [...db.treinos].sort((a, b) => falta(a) - falta(b));
+  const grupo = t => {
+    const f = falta(t), dia = f === 9 ? 'Sem dia fixo' : f === 0 ? `Hoje, ${DIAS_LONGOS[h].toLowerCase()}` : t.dias.length === 1 ? DIAS_LONGOS[t.dias[0]] : diasTexto(t.dias);
+    return `<section class="plano ${f === 0 ? 'eh-hoje' : ''}"><div class="plano-topo"><button class="nome-dia" data-ir="saude/treino/${esc(t.id)}"><small>${dia}</small><b>${esc(t.nome)}</b></button>
+      ${ativo(t) ? `<button class="iniciar" data-ir="saude/treino/${esc(t.id)}"><span data-crono>${crono()}</span></button>` : `<button class="iniciar" data-act="iniciar" data-id="${esc(t.id)}" aria-label="Iniciar ${esc(t.nome)}">${icone('play')}Iniciar</button>`}</div>
+      <div class="exercicios">${t.exercicios.map(e => { const u = cargasDe(e.id).at(-1); return `<div class="ex"><button class="abre" data-ir="saude/exercicio/${esc(t.id)}/${esc(e.id)}">${mini(e)}<span class="txt"><b>${esc(e.nome)}</b><small>${esc(u ? `3 séries · ${textoCarga(u)}` : detEx(e))}</small></span></button>
+        <button class="lapis" data-act="exercicio" data-treino="${esc(t.id)}" data-id="${esc(e.id)}" aria-label="Editar ${esc(e.nome)}">${icone('lapis')}</button></div>`; }).join('') || '<p class="vazio">Sem exercícios.</p>'}
+      <button class="ex-mais" data-act="exercicio" data-treino="${esc(t.id)}">Adicionar exercício</button></div></section>`;
+  };
+  return `${ts.length ? ts.map(grupo).join('') : '<p class="vazio">Crie seus treinos e escolha os dias da semana. No dia certo, eles também aparecem em Hoje.</p>'}
+    <button class="botao claro" data-act="treino">Novo treino</button>`;
+}
+function listaRegistros() {
+  const l = [...db.sessoes].sort((a, b) => b.inicio - a.inicio);
+  return `<section>${l.length ? `<div class="lista">${l.slice(0, 60).map(s => `<button class="linha" data-ir="saude/registro/${esc(s.id)}"><span class="txt"><b>${esc(s.nome)}</b><small>${juntar(`${SEM[deIso(s.data).getDay()]}, ${curta(s.data)}`, duracao(s.seg), `${s.feitos} de ${s.total} feitos`)}</small></span><span class="seta">›</span></button>`).join('')}</div>`
+    : '<p class="vazio">Cada treino iniciado e finalizado aparece aqui, com tempo, carga total e músculos trabalhados.</p>'}</section>${listaEvolucao()}`;
+}
+
+function mapaMuscular(p, s) {
+  const cls = m => !m ? 'sil' : p.includes(m) ? 'm1' : s.includes(m) ? 'm2' : 'm0';
+  const nomes = l => [...new Set(l.map(m => MUSCULOS[m]))].join(', ');
+  return `<svg class="mapa" viewBox="30 15 1190 1140" role="img" aria-label="Músculos principais: ${nomes(p) || 'nenhum'}. Auxiliares: ${nomes(s) || 'nenhum'}.">${MAPA_MUSCULAR.map(([, m, t, d]) => `<path class="${cls(m)}" transform="${t}" d="${d}"/>`).join('')}</svg>`;
+}
+const legendaMusculos = (p, s) => { const n = l => [...new Set(l.map(m => MUSCULOS[m]))].join(', '); return `<p class="legenda"><span><i class="m1"></i><b>Principais:</b> ${n(p)}</span>${s.length ? `<span><i class="m2"></i><b>Auxiliares:</b> ${n(s)}</span>` : ''}</p>`; };
+
+let vistaEx = 'imagem', origemEx = 'saude/treinos';
+function telaExercicio(t, e) {
+  const k = modeloDe(e), c = CATALOGO[k], aviso = avisoDesenho(e), l = [...cargasDe(e.id)].reverse().slice(0, 3);
+  const vista = !c ? '<p class="vazio">Este exercício ainda não tem desenho. Toque em Editar exercício e escolha um parecido na lista.</p>'
+    : vistaEx === 'musculo' ? `<div class="quadro">${mapaMuscular(c.p, c.s)}${legendaMusculos(c.p, c.s)}</div>`
+    : vistaEx === 'descricao' ? `<ol class="quadro passos">${c.como.map(x => `<li>${x}</li>`).join('')}</ol>`
+    : `<div class="quadro"><div class="desenho" style="background-image:url(exercicios/${k}.webp)" role="img" aria-label="Desenho do exercício: posição inicial e final"></div>${aviso ? `<p class="dica">${aviso}</p>` : ''}</div>`;
+  return `${cabecalho('Detalhes do Exercício', origemEx)}<div class="corpo"><div class="ficha"><b>${esc(e.nome)}</b><span>${c ? c.g : 'Exercício próprio'}</span></div>
+    ${c ? seletor([['imagem', 'Imagem'], ['musculo', 'Músculo'], ['descricao', 'Descrição']], 'data-vista', vistaEx, 'Detalhes') : ''}${vista}
+    ${l.length ? `<section style="margin-top:20px"><div class="titulo"><h2>Últimos registros</h2><button class="link" data-ir="saude/evolucao/${esc(e.id)}">Ver evolução</button></div><div class="lista">${l.map(x => `<div class="linha"><span class="txt"><b>${esc(textoCarga(x))}</b><small>${curta(x.data)}</small></span></div>`).join('')}</div></section>` : ''}
+    <button class="botao claro" data-act="exercicio" data-treino="${esc(t.id)}" data-id="${esc(e.id)}">Editar exercício</button></div>`;
+}
+
+function telaRegistro(s) {
+  // Treinos antigos não guardavam a lista de exercícios; usa a do treino atual.
+  const exs = s.exs || achar('treinos', s.treino)?.exercicios || [];
+  const feitos = exs.map(e => ({ e, c: cargaDe(s.data, e.id) })).filter(x => x.c || feito(s.data, `ex:${s.treino}:${x.e.id}`));
+  const series = feitos.flatMap(x => seriesDe(x.c)).filter(x => x.kg || x.reps), reps = series.reduce((n, x) => n + (decimal(x.reps) || 0), 0);
+  const carga = series.reduce((n, x) => n + (x.kg || 0) * (decimal(x.reps) || 0), 0);
+  const cs = feitos.map(x => CATALOGO[modeloDe(x.e)]).filter(Boolean), p = [...new Set(cs.flatMap(c => c.p))], aux = [...new Set(cs.flatMap(c => c.s))].filter(m => !p.includes(m));
+  // Estimativa: musculação a 3,5 MET × peso corporal × horas.
+  const peso = db.medidas.filter(m => m.peso).sort(porData).filter((m, n) => n === 0 || m.data <= s.data).at(-1)?.peso;
+  const tempo = `${p2(Math.floor(s.seg / 3600))}:${p2(Math.floor(s.seg / 60) % 60)}:${p2(s.seg % 60)}`;
+  const n = (rot, v) => `<div><small>${rot}</small><b>${v}</b></div>`;
+  return `${cabecalho(deIso(s.data).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }), 'saude/treinos/registro')}<div class="corpo">
+    <h2 class="nome-registro">${esc(s.nome)}</h2>
+    <div class="numeros">${n('Exercícios', feitos.length)}${n('Séries', series.length)}${n('Repetições', num(reps))}${n('Carga de treino', `${num(Math.round(carga))} kg`)}${n('Tempo', tempo)}${n('Calorias (estim.)', peso ? `${num(Math.round(3.5 * peso * s.seg / 3600))} kcal` : '–')}</div>
+    ${peso ? '' : '<p class="dica">Registre seu peso em Peso e Medidas para estimar as calorias.</p>'}
+    ${p.length ? `<div class="quadro">${mapaMuscular(p, aux)}${legendaMusculos(p, aux)}</div>` : ''}
+    ${feitos.map(({ e, c }) => `<section class="reg"><div class="reg-topo">${mini(e)}<b>${esc(e.nome)}</b>${c ? `<button data-ir="saude/evolucao/${esc(e.id)}" aria-label="Evolução de ${esc(e.nome)}">${icone('grafico')}</button>` : ''}</div>
+      ${c ? seriesDe(c).map((x, i) => x.kg || x.reps ? `<p>#${i + 1}: ${juntar(x.kg && `${num(x.kg)} kg`, x.reps && `${esc(x.reps)} reps`).replace(' · ', ' × ')}</p>` : '').join('') : '<p>Feito, sem carga anotada</p>'}</section>`).join('') || '<p class="vazio">Nenhum exercício anotado neste treino.</p>'}
+    <button class="botao claro" data-act="sessao" data-id="${esc(s.id)}">Editar ou apagar registro</button></div>`;
 }
 
 const linhaCardio = c => linha('cardio', c.id, c.tipo, juntar(curta(c.data), `${c.min} min`, c.km && `${String(c.km).replace('.', ',')} km`, c.obs));
@@ -362,7 +429,7 @@ function listaEvolucao() {
 }
 function telaEvolucao(id) {
   const l = cargasDe(id), ps = serieEvolucao(l);
-  return `${cabecalho(esc(nomeEx(id)), 'saude/treinos')}<div class="corpo">${l.length ? `${ps.length ? `<section>${semPeso(l) ? grafico(ps, 'reps', 'Repetições') : grafico(ps, 'kg', 'Maior carga do dia')}</section>` : ''}
+  return `${cabecalho(esc(nomeEx(id)), 'saude/treinos/registro')}<div class="corpo">${l.length ? `${ps.length ? `<section>${semPeso(l) ? grafico(ps, 'reps', 'Repetições') : grafico(ps, 'kg', 'Maior carga do dia')}</section>` : ''}
     <section><h2>Registros</h2><div class="lista">${[...l].reverse().map(c => linha('registro', c.id, textoCarga(c), deIso(c.data).toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }))).join('')}</div></section>` : '<p class="vazio">Nenhuma carga anotada.</p>'}</div>`;
 }
 
@@ -485,7 +552,7 @@ function telaAjustes() {
   <section><h2>Backup</h2><p class="dica">Tudo o que você anota fica só neste aparelho. Apagar o app apaga os dados, então salve uma cópia de vez em quando no app Arquivos ou no iCloud.</p>
   <button class="botao" data-act="exportar">Salvar uma cópia</button>
   <button class="botao claro" data-act="importar">Restaurar uma cópia</button></section>
-  <p class="dica">Calorias dos alimentos: TACO, Tabela Brasileira de Composição de Alimentos, 4ª edição, NEPA/Unicamp, 2011.</p></div>`;
+  <p class="dica">Calorias dos alimentos: TACO, Tabela Brasileira de Composição de Alimentos, 4ª edição, NEPA/Unicamp, 2011. Desenhos dos exercícios: <a href="https://github.com/everkinetic/data">Everkinetic</a> e <a href="https://github.com/bryllim/workout-guide">Workout Guide, de Bryl Lim</a>, adaptados, sob <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Mapa muscular: Open Muscle Map, licença MIT.</p></div>`;
 }
 
 function atualizarSino() {
@@ -494,8 +561,8 @@ function atualizarSino() {
   $('#sino').setAttribute('aria-label', n ? `${n} pendentes hoje` : 'Nada pendente hoje');
 }
 function desenhar() {
-  const [tela, aba, id] = location.hash.slice(1).split('/');
-  $('#app').innerHTML = tela === 'saude' ? telaSaude(aba, id) : tela === 'agenda' ? telaAgenda() : tela === 'ajustes' ? telaAjustes() : telaInicio(tela === 'hoje');
+  const [tela, aba, id, id2] = location.hash.slice(1).split('/');
+  $('#app').innerHTML = tela === 'saude' ? telaSaude(aba, id, id2) : tela === 'agenda' ? telaAgenda() : tela === 'ajustes' ? telaAjustes() : telaInicio(tela === 'hoje');
   atualizarSino();
   pontoAtual = -1;
   const b = $('[data-pct]');
@@ -530,6 +597,7 @@ const remover = (col, x, extra = '') => x && (() => {
 const htmlEx = (e = {}) => `<div class="item" data-id="${esc(e.id)}">
   <label>Exercício<input data-c="nome" value="${esc(e.nome)}" autocomplete="off"></label>
   <div class="dupla"><label>Peso previsto (kg)<input data-c="carga" value="${esc(e.carga)}" inputmode="decimal"></label><label>Repetições<input data-c="reps" value="${esc(e.reps)}"></label></div>
+  <input type="hidden" data-c="modelo" value="${esc(e.modelo)}">
   <div class="acoes"><button type="button" class="link" data-act="subir">Mover para cima</button><button type="button" class="tirar" data-act="tirar">Remover</button></div></div>`;
 const htmlHora = (h = '') => `<div class="horario item-hora"><input type="time" name="hora" value="${esc(h)}" aria-label="Horário" required><button type="button" class="tirar" data-act="tirar-hora">Remover</button></div>`;
 
@@ -586,6 +654,24 @@ function formCompromisso(c) {
     if (location.hash === '#agenda') { diaSel = data; mesVisto = data.slice(0, 7); }
     else avisar('Compromisso salvo na Agenda.');
   }, remover('compromissos', c));
+}
+function formExercicio(t, e) {
+  const grupos = [...new Set(Object.values(CATALOGO).map(c => c.g))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const op = (v, n) => `<option value="${v}" ${v === (e?.modelo || '') ? 'selected' : ''}>${n}</option>`;
+  abrir(e ? 'Editar exercício' : 'Adicionar exercício', `${campo('Nome', 'nome', e?.nome, 'required')}
+    <label>Desenho e músculos<select name="modelo">${op('', 'Automático, pelo nome')}${op('nenhum', 'Sem desenho')}${grupos.map(g => `<optgroup label="${g}">${Object.entries(CATALOGO).filter(([, c]) => c.g === g).map(([k, c]) => op(k, c.t)).join('')}</optgroup>`).join('')}</select></label>
+    <div class="dupla">${campo('Peso previsto (kg)', 'carga', e?.carga, 'inputmode="decimal"')}${campo('Repetições', 'reps', e?.reps)}</div>
+    ${e && t.exercicios[0] !== e ? '<label class="chave"><input type="checkbox" name="subir">Mover uma posição para cima</label>' : ''}`,
+  f => {
+    const nome = val(f, 'nome'), d = { nome, carga: val(f, 'carga'), reps: val(f, 'reps'), modelo: f.elements.modelo.value };
+    // Nome trocado é outro exercício: não mistura a evolução dos dois.
+    let id = e && semAcento(e.nome) === semAcento(nome) ? e.id : idDoExercicio(nome);
+    if (t.exercicios.some(x => x !== e && x.id === id)) id = novoId();
+    const daTela = e && location.hash === `#saude/exercicio/${t.id}/${e.id}`;
+    if (e) Object.assign(e, d, { id }); else t.exercicios.push({ id, ...d });
+    if (f.elements.subir?.checked) { const n = t.exercicios.indexOf(e); t.exercicios.splice(n - 1, 0, t.exercicios.splice(n, 1)[0]); }
+    if (daTela) history.replaceState(null, '', `#saude/exercicio/${t.id}/${id}`);
+  }, e && (() => { if (!confirm(`Apagar "${e.nome}" deste treino?`)) return false; t.exercicios = t.exercicios.filter(x => x !== e); }));
 }
 function formTreino(t) {
   abrir(t ? 'Editar treino' : 'Novo treino', `${campo('Nome', 'nome', t?.nome, 'required placeholder="Ex.: Treino A, peito e tríceps"')}${semana(t?.dias || [])}
@@ -808,6 +894,7 @@ const ACOES = {
   treino: b => formTreino(achar('treinos', b.dataset.id)),
   cardio: b => formCardio(achar('cardios', b.dataset.id)),
   carga: b => formCarga(b.dataset.id, b.dataset.treino),
+  exercicio: b => { const t = achar('treinos', b.dataset.treino); formExercicio(t, t.exercicios.find(x => x.id === b.dataset.id)); },
   sessao: b => formSessao(achar('sessoes', b.dataset.id)),
   iniciar: b => {
     const outro = db.treinoAtivo && achar('treinos', db.treinoAtivo.id);
@@ -820,8 +907,9 @@ const ACOES = {
     const a = db.treinoAtivo, t = achar('treinos', a.id), total = t.exercicios.length, feitos = t.exercicios.filter(e => feito(a.data, chaveEx(t, e))).length;
     if (feitos < total && !confirm(`${feitos} de ${total} exercícios feitos. Finalizar mesmo assim?`)) return;
     const seg = Math.round((Date.now() - a.inicio) / 1000);
-    db.sessoes.push({ id: novoId(), treino: t.id, nome: t.nome, data: a.data, inicio: a.inicio, seg, feitos, total });
-    db.treinoAtivo = null; salvar(); desenhar(); scrollTo(0, 0); avisar(`Treino finalizado em ${duracao(seg)}.`);
+    const sid = novoId();
+    db.sessoes.push({ id: sid, exs: t.exercicios.map(({ id, nome, modelo }) => ({ id, nome, modelo })), treino: t.id, nome: t.nome, data: a.data, inicio: a.inicio, seg, feitos, total });
+    db.treinoAtivo = null; salvar(); location.hash = `saude/registro/${sid}`; avisar(`Treino finalizado em ${duracao(seg)}.`);
   },
   descartar: () => { if (confirm('Descartar o cronômetro? Os pesos e as repetições anotados continuam salvos.')) { db.treinoAtivo = null; salvar(); desenhar(); scrollTo(0, 0); } },
   subir: b => { const i = b.closest('.item'); i.previousElementSibling?.before(i); },
@@ -859,7 +947,8 @@ const ACOES = {
   importar
 };
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-ir],[data-act]'); if (!b) return;
+  const b = e.target.closest('[data-ir],[data-act],[data-vista]'); if (!b) return;
+  if (b.dataset.vista) { vistaEx = b.dataset.vista; desenhar(); return; }
   if (b.dataset.ir !== undefined) { location.hash = b.dataset.ir; return; }
   ACOES[b.dataset.act](b);
 });
@@ -873,7 +962,11 @@ folha.addEventListener('submit', e => {
   if (aoSalvar(e.target) === false) return;
   salvar(); folha.close(); desenhar();
 });
-addEventListener('hashchange', () => { diaSel = hoje(); mesVisto = diaSel.slice(0, 7); desenhar(); scrollTo(0, 0); });
+addEventListener('hashchange', e => {
+  // Voltar do detalhe leva à tela de onde a pessoa veio.
+  const de = new URL(e.oldURL).hash.slice(1);
+  if (location.hash.startsWith('#saude/exercicio/') && /^saude\/treinos?(\/|$)/.test(de)) origemEx = de;
+  diaSel = hoje(); mesVisto = diaSel.slice(0, 7); desenhar(); scrollTo(0, 0); });
 const digitando = () => $('#app').contains(document.activeElement) && document.activeElement.matches('input');
 function atualizar() {
   if (diaVisto !== hoje()) { diaVisto = diaSel = hoje(); mesVisto = diaSel.slice(0, 7); }
