@@ -64,7 +64,7 @@ def texto(s, limite):
     s = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', s)).strip()
     s = re.sub(r'\s*(O post .* apareceu primeiro|The post .* appeared first|\[…\]|\[\.\.\.\]|Leia mais).*$', '', s).strip()
     if len(s) <= limite:
-        return s
+        return s if limite > 175 or not s or s[-1] in '.!?…"”)' else s.rsplit(' ', 1)[0] + '…' if len(s) > 120 else s
     return s[:limite].rsplit(' ', 1)[0].rstrip(' ,;:.-–') + '…'
 
 
@@ -135,7 +135,7 @@ def ler(fonte):
         titulo, link = texto(t('title'), 180), seguro(link)
         if titulo and link and data:
             saida.append({'assunto': assunto, 'fonte': site, 'titulo': titulo, 'resumo': texto(t('description') or t('summary') or corpo, 170),
-                          'link': link, 'imagem': seguro(imagem(item, corpo + t('description'))), 'data': data})
+                          'link': link, 'imagem': seguro(imagem(item, corpo + t('description'))), 'data': data, 'bruto': t('description')})
     return fonte, saida, 'ok'
 
 
@@ -211,6 +211,9 @@ def main(arquivo):
         print(f'::warning::só {len(noticias)} notícias encontradas')
     if not noticias:
         sys.exit('Nenhuma notícia: mantida a edição anterior.')
+    for f, itens, _ in lidas:
+        if f[1] == 'G1' and itens:
+            print('BRUTO', repr(itens[0]['bruto'][:500]))
     for n in noticias:  # foto que não abre dá lugar ao desenho do assunto, no app
         if n['imagem'] and not foto_abre(n['imagem']):
             print('foto não abre:', n['imagem'])
