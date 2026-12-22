@@ -1,6 +1,6 @@
 // Guarda o app no aparelho para funcionar offline.
 // Ao publicar uma mudança, aumente a versão.
-const VERSAO = 'darleguia-v7';
+const VERSAO = 'darleguia-v8';
 const ARQUIVOS = ['./', 'style.css', 'montserrat.woff2', 'app.js', 'alimentos.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

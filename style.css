@@ -99,7 +99,6 @@ textarea{min-height:88px;resize:vertical}
 .chave input{width:24px;height:24px;accent-color:var(--destaque)}
 .item{background:var(--papel);border-radius:16px;padding:12px;margin-bottom:10px}
 .item input{background:var(--fundo)}
-.item .tres{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .item label{margin-bottom:8px}
 .horario{display:flex;gap:8px;align-items:center}
 .horario input{flex:1}
@@ -169,7 +168,6 @@ label.linha{margin:0;font-size:16px}
 .meta .grande{font-size:28px}
 .painel button:last-child:nth-child(odd){grid-column:1/-1}
 /* treino, medidas e gráfico */
-.linha .anotar{color:var(--destaque);font-weight:600;font-size:14px}
 .seta{font-size:24px;color:var(--suave)}
 .abas{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 12px;padding:4px 16px;scrollbar-width:none}
 .abas::-webkit-scrollbar{display:none}
@@ -191,3 +189,28 @@ label.linha{margin:0;font-size:16px}
 #sugestoes b{font-size:15px}
 .rapidas{display:flex;gap:8px;margin:-6px 0 8px}
 .rapidas button{flex:1;min-height:44px;border-radius:22px;background:var(--claro);font-size:15px;font-weight:600}
+/* treino do dia */
+.dia-treino{margin-bottom:12px;padding-bottom:14px}
+.dia-treino .botao{width:calc(100% - 28px);margin:0 14px;min-height:46px;background:var(--claro);color:var(--tinta)}
+.dia-treino.eh-hoje{border:2px solid var(--marca)}
+.dia-treino.eh-hoje .botao,.dia-treino .botao[data-ir]{background:var(--marca);color:#fff}
+.botao [data-crono],.crono b{font-variant-numeric:tabular-nums}
+.crono{position:sticky;top:calc(env(safe-area-inset-top) + 8px);z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--barra);color:#fff;border-radius:20px;padding:12px 14px 12px 18px;box-shadow:0 6px 16px #0003}
+.crono b{display:block;font-size:27px;line-height:1.15}
+.crono small{font-size:13px;opacity:.8}
+.crono .botao{width:auto;margin:0;padding:8px 18px;font-size:15px}
+.exes{margin-top:16px}
+.exe{background:var(--papel);border-radius:18px;padding:4px 0 14px 16px;margin-bottom:12px}
+.exe-topo{display:flex;align-items:stretch;min-height:60px}
+.exe-topo .txt{flex:1;min-width:0;align-self:center;padding:8px 0}
+.exe-topo small{display:block;font-size:14px;color:var(--suave)}
+.series{display:grid;grid-template-columns:44px 1fr 1fr;gap:8px 10px;align-items:center;margin-bottom:12px}
+.exe .series{padding-right:16px;margin:0}
+.series small{font-size:13px;color:var(--suave)}
+.series b{font-size:17px;padding-left:12px}
+.series input:not([type=checkbox]){margin:0;min-width:0;min-height:44px;text-align:center;background:var(--fundo)}
+dialog .series input:not([type=checkbox]){background:var(--papel)}
+.series ::placeholder{color:var(--suave);opacity:.75}
+.exe.feito .txt b{text-decoration:none}
+.acoes{display:flex;justify-content:space-between}
+.acoes .link{font-size:15px}
