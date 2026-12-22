@@ -98,6 +98,22 @@ function incluirRotina() {
   db.rotina = 1; salvar();
 }
 incluirRotina();
+// Suplementos iniciais, incluídos uma única vez; os que já existem com o mesmo nome ficam como estão.
+const SUPLEMENTOS = [
+  ['Creatina', '6 g', 'po', { '07:00': 'Café da manhã' }],
+  ['Whey protein', '30 g', 'po', { '07:00': 'Café da manhã' }],
+  ['Ômega 3', '1 cápsula', 'capsula', { '07:00': 'Café da manhã', '19:00': 'Jantar' }],
+  ['Multivitamínico', '2 cápsulas', 'capsula', { '07:00': 'Café da manhã' }]
+];
+function incluirSuplementos() {
+  if (db.suplementos) return;
+  for (const [nome, dose, forma, momentos] of SUPLEMENTOS) {
+    if (db.itens.some(i => i.tipo === 'sup' && semAcento(i.nome) === semAcento(nome))) continue;
+    db.itens.push({ id: novoId(), desde: hoje(), tipo: 'sup', nome, dose, forma, horarios: Object.keys(momentos), momentos: { ...momentos }, dias: [0, 1, 2, 3, 4, 5, 6], ciclo: '', obs: '', pausado: false });
+  }
+  db.suplementos = 1; salvar();
+}
+incluirSuplementos();
 
 /* ---------- regras ---------- */
 const cicloAtivo = (c, dia) => dia >= c.inicio && (!c.fim || dia <= c.fim);
@@ -448,6 +464,21 @@ const FORMAS = { comprimido: 'Comprimido', capsula: 'Cápsula', po: 'Pó', gotas
 const MOMENTOS = ['Em jejum', 'Café da manhã', 'Almoço', 'Lanche', 'Jantar', 'Ao deitar'];
 const CAPSULA = '<svg class="capsula" viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="90" r="88" fill="#dc2f2f" opacity=".2"/><circle cx="90" cy="90" r="67" fill="#dc2f2f"/><g transform="rotate(-45 90 90)"><path d="M90 71H61a19 19 0 0 0 0 38h29z" fill="#fff"/><path d="M90 71h29a19 19 0 0 1 0 38H90z" fill="#8f1717"/></g></svg>';
 const POTE = '<svg class="capsula" viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="90" r="88" fill="#dc2f2f" opacity=".2"/><circle cx="90" cy="90" r="67" fill="#dc2f2f"/><rect x="62" y="48" width="56" height="17" rx="5" fill="#fff"/><rect x="58" y="69" width="64" height="64" rx="11" fill="#8f1717"/><rect x="58" y="83" width="64" height="34" fill="#fff"/><path d="M93 86L80 102h9l-2 12 13-16h-9z" fill="#dc2f2f"/></svg>';
+// Ilustração própria de alguns suplementos, pelo começo do nome.
+const ILUSTRA_SUP = {
+  // pote com colher medidora e pó
+  creatina: '<rect x="10" y="8" width="30" height="9" rx="3" fill="#17171e"/><rect x="7" y="19" width="36" height="38" rx="7" fill="#2583d8"/><rect x="7" y="27" width="36" height="20" fill="#fff"/><path d="M27 29l-8 9h5l-2 7 9-10h-6z" fill="#2583d8"/><path d="M39 49a9 9 0 0 0 18 0z" fill="#17171e"/><path d="M40 48c2-5 5-7 8-7s6 2 8 7z" fill="#e4eefa" stroke="#a9c8e8" stroke-width="1.500"/><path d="M55 48l5-15" stroke="#17171e" stroke-width="3.500" stroke-linecap="round"/>',
+  // coqueteleira
+  whey: '<path d="M27 5h13a3 3 0 0 1 3 3v5H24V8a3 3 0 0 1 3-3z" fill="#17171e"/><rect x="15" y="13" width="34" height="9" rx="3" fill="#dc2f2f"/><path d="M17 24h30l-3.500 32a4 4 0 0 1-4 3.500h-15a4 4 0 0 1-4-3.500z" fill="#f3e3d3" stroke="#17171e" stroke-width="2.500"/><path d="M18.800 35c5-3 8 3 13.200 0s8-3 13.200 0l-2.200 20.500a3 3 0 0 1-3 2.500H24a3 3 0 0 1-3-2.500z" fill="#a0673d"/><path d="M37 29h6M36.500 40h5M36 47h5" stroke="#17171e" stroke-width="2" stroke-linecap="round"/>',
+  // peixe e cápsulas de óleo
+  omega: '<path d="M6 24c8-13 25-15 37-3l12-9c-2 6-2 15 0 22l-12-7C31 39 14 37 6 24z" fill="#2583d8"/><path d="M20 15c4 5 4 14 0 19" stroke="#fff" stroke-width="2.500" stroke-linecap="round" fill="none"/><circle cx="14" cy="22" r="2.200" fill="#fff"/><g transform="rotate(-20 22 50)"><rect x="10" y="44" width="24" height="12" rx="6" fill="#f5a623"/><path d="M15 48h8" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/></g><g transform="rotate(18 45 48)"><rect x="33" y="42" width="24" height="12" rx="6" fill="#ffc24d"/><path d="M38 46h8" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/></g>',
+  // frasco com folha e cápsulas coloridas
+  multivitaminico: '<rect x="14" y="5" width="24" height="9" rx="3" fill="#17171e"/><rect x="10" y="16" width="32" height="42" rx="7" fill="#1f9d63"/><rect x="10" y="25" width="32" height="22" fill="#fff"/><path d="M17 43c-2-9 5-15 18-15 0 12-7 18-18 15z" fill="#1f9d63"/><path d="M18 43c3-5 7-8 11-10" stroke="#fff" stroke-width="2" stroke-linecap="round"/><g transform="rotate(-50 50 34)"><path d="M50 28.500h-6a5.500 5.500 0 0 0 0 11h6z" fill="#dc2f2f"/><path d="M50 28.500h6a5.500 5.500 0 0 1 0 11h-6z" fill="#ffc24d"/></g><circle cx="51" cy="53" r="6" fill="#f08a1d"/><path d="M47.500 53h7" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'
+};
+function figuraItem(i) {
+  const k = i.tipo === 'sup' && Object.keys(ILUSTRA_SUP).find(k => semAcento(i.nome).startsWith(k));
+  return k ? `<span class="fig-sup"><svg viewBox="0 0 64 64" fill="none" aria-hidden="true">${ILUSTRA_SUP[k]}</svg></span>` : icone(FORMAS[i.forma] ? i.forma : PADRAO[i.tipo]);
+}
 const PADRAO = { med: 'comprimido', sup: 'capsula' };
 // Tipo pelo texto da dose, usado ao colar uma lista.
 const formaPela = (dose, tipo) => /c[aá]psula/i.test(dose) ? 'capsula' : /gota/i.test(dose) ? 'gotas' : /comprimido/i.test(dose) ? 'comprimido' : /\d\s*(g|gramas?|scoops?)\b/i.test(dose) ? 'po' : PADRAO[tipo];
@@ -458,7 +489,7 @@ function abaMed(tipo) {
   const cartao = ({ i, h, chave }, k) => {
     const f = feito(dia, chave), id = esc(i.id), nome = esc(i.nome), quando = juntar(i.momentos?.[h], h);
     return `<div class="dose ${f ? 'tomada' : ''}"><button class="ponto" data-act="marcar" data-dia="${dia}" data-chave="${esc(chave)}" aria-pressed="${!!f}" aria-label="Tomei ${nome}, ${esc(quando)}"><span class="marca">${icone('ok')}</span></button>
-      <div class="remedio tom${Math.min(2, Math.floor(k * 3 / ds.length))}">${icone(FORMAS[i.forma] ? i.forma : PADRAO[tipo])}<span class="txt"><b>${nome}</b><span>${esc(quando)}</span>${i.dose ? `<span>${esc(i.dose)}</span>` : ''}${f ? `<span class="st">Tomado${f === true ? '' : ` às ${esc(f)}`}</span>` : h < agora() ? '<span class="st">Não marcado</span>' : ''}</span>
+      <div class="remedio tom${Math.min(2, Math.floor(k * 3 / ds.length))}">${figuraItem(i)}<span class="txt"><b>${nome}</b><span>${esc(quando)}</span>${i.dose ? `<span>${esc(i.dose)}</span>` : ''}${f ? `<span class="st">Tomado${f === true ? '' : ` às ${esc(f)}`}</span>` : h < agora() ? '<span class="st">Não marcado</span>' : ''}</span>
       <span class="botoes"><button data-act="lembretes" data-id="${id}" aria-label="Criar lembrete de ${nome}">${icone('sino')}</button><button data-act="item" data-id="${id}" aria-label="Editar ${nome}">${icone('lapis')}</button></span></div></div>`;
   };
   return `<div class="topo-med">${med ? CAPSULA : POTE}<h2>${ds.length ? (med ? 'Remédios de hoje' : 'Suplementos de hoje') : `Nenhum ${med ? 'remédio' : um} para hoje`}</h2>${ds.length ? `<p>${n} de ${ds.length} tomados</p>` : ''}</div>
@@ -1199,7 +1230,7 @@ function importar() {
     let d; try { d = JSON.parse(await inp.files[0].text()); } catch { /* tratado abaixo */ }
     if (!valido(d)) return avisar('Este arquivo não é uma cópia do Darleguia.');
     if (!confirm('Substituir tudo o que está no app por esta cópia?')) return;
-    db = { ...structuredClone(VAZIO), ...d }; salvar(); incluirRotina(); desenhar(); avisar('Cópia restaurada.');
+    db = { ...structuredClone(VAZIO), ...d }; salvar(); incluirRotina(); incluirSuplementos(); desenhar(); avisar('Cópia restaurada.');
   };
   inp.click();
 }

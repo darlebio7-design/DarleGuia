@@ -348,3 +348,5 @@ dialog .numeros.calculo{background:var(--papel)}
 .sintomas .icone{width:28px;height:28px;stroke-width:1.700}
 .sintomas [aria-pressed=true] i{background:var(--marca);color:#fff}
 [hidden]{display:none!important}
+.fig-sup{width:58px;height:58px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none;margin:0 -4px 0 -8px}
+.fig-sup svg{width:42px;height:42px}
