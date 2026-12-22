@@ -1,11 +1,11 @@
 'use strict';
 /* ---------- dados (ficam só neste aparelho) ---------- */
 const CHAVE = 'darleguia';
-const VAZIO = { versao: 1, treinos: [], cardios: [], itens: [], ciclos: [], compromissos: [], calorias: [], feitos: {} };
+const VAZIO = { versao: 1, treinos: [], cardios: [], itens: [], ciclos: [], compromissos: [], calorias: [], cargas: [], medidas: [], feitos: {} };
 
 function valido(d) {
   return d && typeof d === 'object' && ['treinos', 'cardios', 'itens', 'ciclos'].every(k => Array.isArray(d[k])) &&
-    d.feitos && typeof d.feitos === 'object' && ['ocultos', 'compromissos', 'calorias'].every(k => d[k] === undefined || Array.isArray(d[k])) &&
+    d.feitos && typeof d.feitos === 'object' && ['ocultos', 'compromissos', 'calorias', 'cargas', 'medidas'].every(k => d[k] === undefined || Array.isArray(d[k])) &&
     d.treinos.every(t => Array.isArray(t.dias) && Array.isArray(t.exercicios)) &&
     d.itens.every(i => Array.isArray(i.dias) && Array.isArray(i.horarios));
 }
@@ -36,6 +36,9 @@ const diasEntre = (a, b) => Math.round((deIso(b) - deIso(a)) / 864e5);
 const curta = s => deIso(s).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
 const SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const diasTexto = d => d.length === 7 ? 'todos os dias' : d.length ? d.map(n => SEM[n]).join(', ') : 'sem dia fixo';
+const decimal = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : null; };
+const semAcento = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const porData = (a, b) => a.data.localeCompare(b.data);
 const juntar = (...a) => a.filter(Boolean).join(' · ');
 
 const TRACOS = {
@@ -114,7 +117,8 @@ const SAUDE = [
   ['med', 'Medicamentos', '#e0487f', () => resumoDoses('med')],
   ['ciclos', 'Ciclo', '#2583d8', () => { const n = db.ciclos.filter(c => cicloAtivo(c, hoje())).length; return n ? `${n} em andamento` : 'Nenhum ativo'; }],
   ['sup', 'Suplementos', '#1f9d63', () => resumoDoses('sup')],
-  ['calorias', 'Contagem de Calorias', '#f08a1d', () => `${num(kcalDo(hoje()))}${db.metaKcal ? ` de ${num(db.metaKcal)}` : ''} kcal`]
+  ['calorias', 'Contagem de Calorias', '#f08a1d', () => `${num(kcalDo(hoje()))}${db.metaKcal ? ` de ${num(db.metaKcal)}` : ''} kcal`],
+  ['medidas', 'Peso e Medidas', '#2583d8', () => { const p = db.medidas.filter(m => m.peso).sort(porData).at(-1); return p ? `${num(p.peso)} kg em ${curta(p.data)}` : 'Registrar peso'; }]
 ];
 const num = n => Number(n).toLocaleString('pt-BR');
 const kcalDo = dia => db.calorias.filter(c => c.data === dia).reduce((t, c) => t + Number(c.kcal), 0);
@@ -129,6 +133,7 @@ const DESENHOS = {
   med: '<g transform="rotate(-45 26 32)"><path fill="var(--i)" d="M26 21h13a11 11 0 0 1 0 22H26z"/><path fill="var(--i)" opacity=".5" d="M26 21H13a11 11 0 0 0 0 22h13z"/><path d="M30 26h9" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g><circle cx="49" cy="48" r="11" fill="var(--i)"/><path d="M42.500 48h13" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
   ciclos: '<g fill="none" stroke="var(--i)" stroke-width="7"><path d="M10 34a22 22 0 0 1 37-17.500"/><path d="M54 30a22 22 0 0 1-37 17.500" opacity=".55"/></g><path fill="var(--i)" d="M54 6v18H36z"/><path fill="var(--i)" opacity=".55" d="M10 58V40h18z"/><path d="M32 24v9l6 4" fill="none" stroke="var(--i)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
   sup: '<rect x="15" y="5" width="34" height="11" rx="3" fill="var(--i)" opacity=".55"/><path fill="var(--i)" d="M18 18h28c4 2 6 5 6 9v26a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6V27c0-4 2-7 6-9z"/><rect x="12" y="29" width="40" height="20" fill="#fff"/><path fill="var(--i)" d="M34.500 31L25 41h6l-1.500 7L39 38h-6z"/>',
+  medidas: '<rect x="5" y="8" width="54" height="50" rx="10" fill="var(--i)"/><path d="M14 30a18 18 0 0 1 36 0z" fill="#fff"/><path d="M32 29l7-9" stroke="var(--i)" stroke-width="3.500" stroke-linecap="round"/><path d="M16 44h32M22 50h20" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6"/>',
   calorias: '<path fill="var(--i)" d="M34 3c2 10 17 17 17 35a19 19 0 0 1-38 2c0-9 5-13 7-20 3 2 5 5 5.500 8C31 22 35 13 34 3z"/><path fill="#fff" opacity=".85" d="M33 31c1 6 8 9 8 17a9 9 0 0 1-18 0c0-5 3-7 4-10 2 1 3 2 3.500 4 2-3 3-6 2.500-11z"/>'
 };
 const ATLETA = `<svg class="atleta" viewBox="0 0 170 150" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Atleta correndo">
@@ -150,10 +155,11 @@ function barraDoDia() {
   return `<button class="progresso" data-ir="hoje" aria-label="Progresso de hoje: ${pct}%. ${frase}"><span class="cima"><b>Seu dia</b><b>${pct}%</b></span>
     <span class="trilho"><i data-pct="${pct}" style="width:${pctAntes}%"></i></span><small>${frase}</small></button>`;
 }
-function telaSaude(aba) {
+function telaSaude(aba, id) {
+  if (aba === 'evolucao') return telaEvolucao(id);
   const sub = SAUDE.find(x => x[0] === aba);
   if (sub) {
-    const corpo = { treinos: abaTreinos, cardio: abaCardio, med: () => abaItens('med'), ciclos: abaCiclos, sup: () => abaItens('sup'), calorias: abaCalorias }[aba];
+    const corpo = { treinos: abaTreinos, cardio: abaCardio, med: () => abaItens('med'), ciclos: abaCiclos, sup: () => abaItens('sup'), calorias: abaCalorias, medidas: abaMedidas }[aba];
     return `${cabecalho(sub[1], 'saude')}<div class="corpo">${corpo()}</div>`;
   }
   return `<header class="cab capa"><button class="volta" data-ir="" aria-label="Voltar ao menu"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Saúde</h1>${ATLETA}</header>
@@ -179,8 +185,15 @@ function linhasDoses(dia, tipo) {
     return marcar(dia, chave, i.nome, sub, `<span class="hora">${esc(hr)}</span>`);
   }).join('');
 }
+const cargaDe = (dia, ex) => db.cargas.find(c => c.data === dia && c.ex === ex);
+const textoCarga = c => juntar(`${num(c.kg)} kg`, c.reps && `${c.reps} reps`);
+function linhaExercicio(dia, t, e) {
+  const ch = chaveEx(t, e), f = !!feito(dia, ch), c = cargaDe(dia, e.id);
+  return `<div class="linha comp ${f ? 'feito' : ''}"><button class="abre" data-act="carga" data-id="${esc(e.id)}"><span class="txt"><b>${esc(e.nome)}</b><small>${esc(c ? `Feito com ${textoCarga(c)}` : detEx(e))}</small><small class="anotar">${c ? 'Alterar carga' : 'Anotar carga'}</small></span></button>
+    <button class="checa" data-act="marcar" data-chave="${esc(ch)}" aria-pressed="${f}" aria-label="Marcar ${esc(e.nome)} como feito"><span class="marca">${icone('ok')}</span></button></div>`;
+}
 const blocosTreino = dia => treinosDo(dia).map(t => `<section><h2>Treino: ${esc(t.nome)}</h2>${t.exercicios.length
-  ? `<div class="lista">${t.exercicios.map(e => marcar(dia, chaveEx(t, e), e.nome, `<small>${esc(detEx(e))}</small>`)).join('')}</div>`
+  ? `<div class="lista">${t.exercicios.map(e => linhaExercicio(dia, t, e)).join('')}</div>`
   : '<p class="vazio">Este treino ainda não tem exercícios.</p>'}</section>`).join('');
 const barraMeta = (valor, meta) => `<span class="barra" style="display:block"><i style="width:${Math.min(100, valor / meta * 100)}%"></i></span>`;
 function metaDoCardio(dia) {
@@ -204,7 +217,7 @@ const linha = (act, id, nome, sub, extra = '') => `<button class="linha" data-ac
 function abaTreinos() {
   return `${blocosTreino(hoje())}<section>${db.treinos.length ? `<h2>Meus treinos</h2><div class="lista">${db.treinos.map(t => linha('treino', t.id, t.nome, `${diasTexto(t.dias)} · ${t.exercicios.length} ${t.exercicios.length === 1 ? 'exercício' : 'exercícios'}`)).join('')}</div>`
     : '<p class="vazio">Crie seus treinos (A, B, C ou por grupo muscular) e escolha os dias da semana. No dia certo, eles aparecem aqui e em Hoje para você marcar.</p>'}
-    <button class="botao" data-act="treino">Novo treino</button></section>`;
+    <button class="botao" data-act="treino">Novo treino</button></section>${listaEvolucao()}`;
 }
 
 const linhaCardio = c => linha('cardio', c.id, c.tipo, juntar(curta(c.data), `${c.min} min`, c.km && `${String(c.km).replace('.', ',')} km`, c.obs));
@@ -242,6 +255,78 @@ function abaCiclos() {
     : '<p class="vazio">Um ciclo é um período com começo e fim. Ligue medicamentos e suplementos a ele, e eles só aparecem enquanto o ciclo estiver em andamento.</p>'}
     <button class="botao" data-act="ciclo">Novo ciclo</button></section>`;
 }
+
+/* ---------- evolução ---------- */
+const achaExercicio = id => { for (const t of db.treinos) { const e = t.exercicios.find(x => x.id === id); if (e) return { t, e }; } };
+const nomeEx = id => achaExercicio(id)?.e.nome || db.cargas.find(c => c.ex === id)?.nome || 'Exercício';
+const cargasDe = id => db.cargas.filter(c => c.ex === id).sort(porData);
+const variacao = (a, b, un) => { const d = Math.round((b - a) * 100) / 100; return `${d > 0 ? '+' : ''}${num(d)} ${un}`; };
+
+function listaEvolucao() {
+  const ids = [...new Set(db.cargas.map(c => c.ex))];
+  return `<section><h2>Evolução</h2>${ids.length ? `<div class="lista">${ids.map(id => {
+    const l = cargasDe(id), a = l[0].kg, b = l.at(-1).kg;
+    return `<button class="linha" data-ir="saude/evolucao/${esc(id)}"><span class="txt"><b>${esc(nomeEx(id))}</b><small>${l.length > 1 ? `${num(a)} → ${num(b)} kg (${variacao(a, b, 'kg')})` : `${num(b)} kg, primeiro registro`}</small></span><span class="seta">›</span></button>`;
+  }).join('')}</div>` : '<p class="vazio">Toque em um exercício de hoje e anote a carga usada. O progresso de cada um aparece aqui.</p>'}</section>`;
+}
+function telaEvolucao(id) {
+  const l = cargasDe(id);
+  return `${cabecalho(esc(nomeEx(id)), 'saude/treinos')}<div class="corpo">${l.length ? `<section>${grafico(l.map(c => ({ data: c.data, v: c.kg })), 'kg', 'Carga')}</section>
+    <section><h2>Registros</h2><div class="lista">${[...l].reverse().map(c => linha('registro', c.id, textoCarga(c), deIso(c.data).toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }))).join('')}</div></section>` : '<p class="vazio">Nenhuma carga anotada.</p>'}</div>`;
+}
+
+const MEDIDAS = [['peso', 'Peso', 'kg'], ['gordura', 'Gordura', '%'], ['cintura', 'Cintura', 'cm'], ['abdomen', 'Abdômen', 'cm'], ['quadril', 'Quadril', 'cm'], ['peito', 'Peito', 'cm'], ['braco', 'Braço', 'cm'], ['coxa', 'Coxa', 'cm'], ['panturrilha', 'Panturrilha', 'cm']];
+let medidaVista = 'peso';
+function abaMedidas() {
+  const l = [...db.medidas].sort(porData), com = MEDIDAS.filter(([k]) => l.some(m => m[k]));
+  const [k, nome, un] = com.find(m => m[0] === medidaVista) || com[0] || [];
+  return `<section>${com.length > 1 ? `<nav class="abas" aria-label="Medida">${com.map(([c, n]) => `<button data-act="ver-medida" data-k="${c}" aria-current="${c === k}">${n}</button>`).join('')}</nav>` : ''}
+    ${k ? grafico(l.filter(m => m[k]).map(m => ({ data: m.data, v: m[k] })), un, nome) : '<p class="vazio">Registre seu peso e, se quiser, suas medidas. Preencha só o que medir no dia.</p>'}
+    <button class="botao" data-act="medida">Registrar medidas</button></section>
+  ${l.length ? `<section><h2>Registros</h2><div class="lista">${l.reverse().map(m => linha('medida', m.id, deIso(m.data).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }), juntar(...MEDIDAS.map(([c, n, u]) => m[c] && `${n} ${num(m[c])} ${u}`)))).join('')}</div></section>` : ''}`;
+}
+
+// Gráfico de linha de uma série. Tocar ou arrastar mostra o valor de cada data;
+// os mesmos valores estão na lista de registros abaixo dele.
+let pontosGraf = [];
+function grafico(pts, un, nome) {
+  const L = 340, A = 190, x0 = 40, x1 = L - 16, y0 = A - 26, y1 = 14, vs = pts.map(p => p.v);
+  let mi = Math.min(...vs), ma = Math.max(...vs);
+  if (mi === ma) { mi -= 1; ma += 1; }
+  const bruto = (ma - mi) / 3, pot = 10 ** Math.floor(Math.log10(bruto)), passo = [1, 2, 2.5, 5, 10].map(m => m * pot).find(p => p >= bruto);
+  mi = Math.max(0, Math.floor(mi / passo) * passo); ma = Math.ceil(ma / passo) * passo;
+  const dias = diasEntre(pts[0].data, pts.at(-1).data) || 1;
+  const X = d => pts.length === 1 ? (x0 + x1) / 2 : x0 + diasEntre(pts[0].data, d) / dias * (x1 - x0), Y = v => y0 - (v - mi) / (ma - mi) * (y0 - y1);
+  pontosGraf = pts.map(p => ({ ...p, x: X(p.data), y: Y(p.v), un }));
+  let grade = '';
+  for (let n = 0; n <= Math.round((ma - mi) / passo); n++) { const v = mi + n * passo; grade += `<path class="g" d="M${x0} ${Y(v)}H${x1}"/><text x="${x0 - 8}" y="${Y(v) + 4}" text-anchor="end">${num(Math.round(v * 100) / 100)}</text>`; }
+  const u = pontosGraf.at(-1);
+  return `<figure class="grafico"><figcaption><span>${nome}</span><b id="leitura">${num(u.v)} ${un}</b><small id="leitura-data">${curta(u.data)}</small>${pts.length > 1 ? `<small>${variacao(vs[0], vs.at(-1), un)} desde ${curta(pts[0].data)}</small>` : ''}</figcaption>
+    <svg id="graf" viewBox="0 0 ${L} ${A}" tabindex="0" role="img" aria-label="${nome}: de ${num(vs[0])} para ${num(vs.at(-1))} ${un}, ${pts.length} registros. Use as setas para ver cada data.">${grade}
+    <text x="${pts.length > 1 ? x0 : (x0 + x1) / 2}" y="${A - 6}" text-anchor="${pts.length > 1 ? 'start' : 'middle'}">${curta(pts[0].data)}</text>${pts.length > 1 ? `<text x="${x1}" y="${A - 6}" text-anchor="end">${curta(u.data)}</text>` : ''}
+    <path id="mira" class="mira" d="M${u.x} ${y1}V${y0}"/><path class="l" d="M${pontosGraf.map(p => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L')}"/>
+    ${pts.length <= 20 ? pontosGraf.map(p => `<circle class="p" cx="${p.x}" cy="${p.y}" r="4"/>`).join('') : ''}<circle id="foco" class="p" cx="${u.x}" cy="${u.y}" r="6"/></svg></figure>`;
+}
+let pontoAtual = -1;
+function focarPonto(n) {
+  const p = pontosGraf[n]; if (!p || !$('#graf')) return;
+  pontoAtual = n;
+  $('#leitura').textContent = `${num(p.v)} ${p.un}`; $('#leitura-data').textContent = curta(p.data);
+  $('#mira').setAttribute('d', `M${p.x} 14V164`); $('#foco').setAttribute('cx', p.x); $('#foco').setAttribute('cy', p.y);
+}
+function apontar(e) {
+  const g = e.target.closest?.('#graf'); if (!g) return;
+  const c = g.getBoundingClientRect(), x = (e.clientX - c.left) / c.width * 340;
+  focarPonto(pontosGraf.reduce((m, p, n) => Math.abs(p.x - x) < Math.abs(pontosGraf[m].x - x) ? n : m, 0));
+}
+document.addEventListener('pointerdown', apontar);
+document.addEventListener('pointermove', apontar);
+document.addEventListener('keydown', e => {
+  if (e.target.id !== 'graf' || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+  e.preventDefault();
+  const n = pontoAtual < 0 || pontoAtual >= pontosGraf.length ? pontosGraf.length - 1 : pontoAtual;
+  focarPonto(Math.max(0, Math.min(pontosGraf.length - 1, n + (e.key === 'ArrowLeft' ? -1 : 1))));
+});
 
 const REFEICOES = ['Café da manhã', 'Almoço', 'Lanche', 'Jantar', 'Outros'];
 function abaCalorias() {
@@ -308,15 +393,17 @@ function telaAjustes() {
   <section><h2>Tópicos do menu</h2><div class="lista">${TOPICOS.map(([k, t]) => `<label class="linha chave"><span class="txt">${t}</span><input type="checkbox" data-topico="${k}" ${(db.ocultos || []).includes(k) ? '' : 'checked'}></label>`).join('')}</div></section>
   <section><h2>Backup</h2><p class="dica">Tudo o que você anota fica só neste aparelho. Apagar o app apaga os dados, então salve uma cópia de vez em quando no app Arquivos ou no iCloud.</p>
   <button class="botao" data-act="exportar">Salvar uma cópia</button>
-  <button class="botao claro" data-act="importar">Restaurar uma cópia</button></section></div>`;
+  <button class="botao claro" data-act="importar">Restaurar uma cópia</button></section>
+  <p class="dica">Calorias dos alimentos: TACO, Tabela Brasileira de Composição de Alimentos, 4ª edição, NEPA/Unicamp, 2011.</p></div>`;
 }
 
 function desenhar() {
-  const [tela, aba] = location.hash.slice(1).split('/');
-  $('#app').innerHTML = tela === 'saude' ? telaSaude(aba) : tela === 'agenda' ? telaAgenda() : tela === 'ajustes' ? telaAjustes() : telaInicio(tela === 'hoje');
+  const [tela, aba, id] = location.hash.slice(1).split('/');
+  $('#app').innerHTML = tela === 'saude' ? telaSaude(aba, id) : tela === 'agenda' ? telaAgenda() : tela === 'ajustes' ? telaAjustes() : telaInicio(tela === 'hoje');
   const n = pendentes();
   $('#conta').textContent = n || '';
   $('#sino').setAttribute('aria-label', n ? `${n} pendentes hoje` : 'Nada pendente hoje');
+  pontoAtual = -1;
   const b = $('[data-pct]');
   if (b) { b.getBoundingClientRect(); pctAntes = +b.dataset.pct; b.style.width = pctAntes + '%'; } // corre da última posição até a atual
 }
@@ -387,7 +474,7 @@ function formLocal() {
 }
 function escolherNovo() {
   folha.innerHTML = `<form><div class="folha-topo"><h2 id="folha-titulo">Adicionar</h2><button type="button" class="link" data-act="fechar">Cancelar</button></div>
-    <div class="lista">${[['compromisso', 'Compromisso'], ['item', 'Medicamento', 'med'], ['item', 'Suplemento', 'sup'], ['treino', 'Treino'], ['cardio', 'Cardio'], ['ciclo', 'Ciclo'], ['caloria', 'Alimento (calorias)']]
+    <div class="lista">${[['compromisso', 'Compromisso'], ['item', 'Medicamento', 'med'], ['item', 'Suplemento', 'sup'], ['treino', 'Treino'], ['cardio', 'Cardio'], ['ciclo', 'Ciclo'], ['caloria', 'Alimento (calorias)'], ['medida', 'Peso e medidas']]
     .map(([a, n, t]) => `<button type="button" class="linha" data-act="${a}" ${t ? `data-tipo="${t}"` : ''}><b>${n}</b></button>`).join('')}</div></form>`;
   folha.showModal();
 }
@@ -438,13 +525,85 @@ function formMetaKcal() {
 }
 function formCaloria(c) {
   const h = new Date().getHours(), rf = c?.refeicao || (h >= 4 && h < 11 ? REFEICOES[0] : h >= 11 && h < 15 ? REFEICOES[1] : h >= 15 && h < 18 ? REFEICOES[2] : h >= 18 && h < 23 ? REFEICOES[3] : REFEICOES[4]);
-  const usados = [...new Map(db.calorias.map(x => [x.nome.toLowerCase(), x])).values()];
-  abrir(c ? 'Editar alimento' : 'Adicionar alimento', `${campo('Alimento', 'nome', c?.nome, 'required list="usados" placeholder="Ex.: Arroz e feijão"')}
-    <datalist id="usados">${usados.map(x => `<option value="${esc(x.nome)}">`).join('')}</datalist>
-    <div class="dupla">${campo('Calorias (kcal)', 'kcal', c?.kcal, 'type="number" min="0" inputmode="numeric" required')}${campo('Quantidade', 'qtd', c?.qtd, 'placeholder="Ex.: 150 g"')}</div>
+abrir(c ? 'Editar alimento' : 'Adicionar alimento', `${campo('Alimento', 'nome', c?.nome, 'required placeholder="Busque: arroz, banana, frango…"')}
+    <div id="sugestoes" class="lista"></div>
+    <div class="dupla">${campo('Quantidade (g)', 'g', c?.g || (parseInt(c?.qtd) || ''), 'type="number" min="0" step="any" inputmode="decimal"')}${campo('Calorias (kcal)', 'kcal', c?.kcal, 'type="number" min="0" step="any" inputmode="decimal" required')}</div>
+    <div class="rapidas">${[50, 100, 150, 200].map(g => `<button type="button" data-act="gramas" data-g="${g}">${g} g</button>`).join('')}</div>
+    <input type="hidden" name="k100" value="${esc(c?.k100)}"><p class="dica" id="origem" style="margin:0 0 16px"></p>
     <label>Refeição<select name="refeicao">${REFEICOES.map(x => `<option ${x === rf ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
     ${campo('Data', 'data', c?.data || diaSel, 'type="date" required')}`,
-  f => gravar('calorias', c, { nome: val(f, 'nome'), kcal: Number(val(f, 'kcal')), qtd: val(f, 'qtd'), refeicao: f.elements.refeicao.value, data: val(f, 'data') }), remover('calorias', c));
+  f => {
+    const g = Number(val(f, 'g')) || 0;
+    gravar('calorias', c, { nome: val(f, 'nome'), kcal: Math.round(Number(val(f, 'kcal'))), g, qtd: g ? `${num(g)} g` : '', k100: Number(val(f, 'k100')) || 0, refeicao: f.elements.refeicao.value, data: val(f, 'data') });
+  }, remover('calorias', c));
+  mostrarOrigem();
+}
+/* Busca de alimentos: primeiro os que a pessoa já anotou, depois a tabela TACO. */
+let achados = [];
+function buscarAlimentos(texto) {
+  const ps = semAcento(texto).split(/[\s,]+/).filter(Boolean);
+  if (ps.join('').length < 2) return [];
+  // Palavras sem o "s" final, para "ovos" achar "ovo".
+  const bate = n => { const t = semAcento(n); return ps.every(p => t.includes(p.length > 3 ? p.replace(/s$/, '') : p)); };
+  const meus = [...new Map(db.calorias.filter(c => bate(c.nome)).map(c => [c.nome.toLowerCase(), c])).values()].reverse()
+    .slice(0, 3).map(c => ({ nome: c.nome, k100: c.k100 || 0, g: c.g || 0, kcal: c.kcal, meu: true }));
+  const ini = n => semAcento(n).startsWith(ps[0].length > 3 ? ps[0].replace(/s$/, '') : ps[0]) ? 0 : 1;
+  const tab = ALIMENTOS.filter(([n]) => bate(n) && !meus.some(m => m.nome === n)).sort((a, b) => ini(a[0]) - ini(b[0])).map(([nome, k100]) => ({ nome, k100 }));
+  return [...meus, ...tab].slice(0, 30);
+}
+function mostrarSugestoes(texto) {
+  achados = buscarAlimentos(texto);
+  $('#sugestoes').innerHTML = achados.map((a, n) => `<button type="button" class="linha" data-act="escolher" data-n="${n}"><span class="txt"><b>${esc(a.nome)}</b><small>${a.meu ? juntar('já anotado', a.g && `${num(a.g)} g`, `${num(a.kcal)} kcal`) : `${num(a.k100)} kcal em 100 g`}</small></span></button>`).join('');
+}
+function mostrarOrigem() {
+  const k = Number(folha.querySelector('[name=k100]').value);
+  $('#origem').textContent = k ? `${num(k)} kcal em 100 g. As calorias mudam com a quantidade.` : 'Se o alimento não estiver na lista, digite as calorias.';
+}
+function calcularKcal() {
+  const f = $('form', folha).elements, k = Number(f.k100.value);
+  if (k) f.kcal.value = Math.round(k * (Number(f.g.value) || 0) / 100);
+}
+folha.addEventListener('input', e => {
+  const f = e.target.form?.elements; if (!f?.k100) return;
+  if (e.target.name === 'nome') { if (f.k100.value) f.kcal.value = ''; f.k100.value = ''; mostrarSugestoes(e.target.value); }
+  else if (e.target.name === 'g') calcularKcal();
+  else if (e.target.name === 'kcal') f.k100.value = '';
+  mostrarOrigem();
+});
+
+/* ---------- cargas e medidas ---------- */
+function gravarCarga(ex, data, kg, reps, auto) {
+  const c = cargaDe(data, ex);
+  if (c) Object.assign(c, { kg, reps, auto });
+  else db.cargas.push({ id: novoId(), ex, nome: nomeEx(ex), data, kg, reps, auto });
+}
+function formCarga(ex) {
+  const { t, e } = achaExercicio(ex), dia = diaSel, c = cargaDe(dia, ex), ult = cargasDe(ex).filter(x => x.data < dia).at(-1);
+  abrir(esc(e.nome), `<div class="dupla">${campo('Carga (kg)', 'kg', c?.kg ?? decimal(e.carga), 'type="number" min="0" step="any" inputmode="decimal" required')}${campo('Repetições', 'reps', c?.reps ?? e.reps)}</div>
+    <p class="dica" style="margin:0 0 8px">${ult ? `Da última vez, em ${curta(ult.data)}: ${esc(textoCarga(ult))}.` : 'Primeiro registro deste exercício.'} Ao salvar, ele fica marcado como feito.</p>`,
+  f => {
+    const kg = Number(val(f, 'kg'));
+    gravarCarga(ex, dia, kg, val(f, 'reps'), false);
+    if (cargasDe(ex).at(-1).data === dia) e.carga = String(kg).replace('.', ',');
+    (db.feitos[dia] ||= {})[chaveEx(t, e)] ||= dia === hoje() ? agora() : true;
+  });
+}
+function formRegistro(c) {
+  abrir('Editar registro', `<div class="dupla">${campo('Carga (kg)', 'kg', c.kg, 'type="number" min="0" step="any" inputmode="decimal" required')}${campo('Repetições', 'reps', c.reps)}</div>`,
+    f => { Object.assign(c, { kg: Number(val(f, 'kg')), reps: val(f, 'reps'), auto: false }); },
+    () => { if (!confirm(`Apagar o registro de ${curta(c.data)}?`)) return false; db.cargas = db.cargas.filter(x => x !== c); });
+}
+function formMedida(m) {
+  abrir(m ? 'Editar medidas' : 'Registrar medidas', `${campo('Data', 'data', m?.data || hoje(), 'type="date" required')}
+    <div class="dupla">${MEDIDAS.map(([k, n, u]) => campo(`${n} (${u})`, k, m?.[k] || '', 'type="number" min="0" step="any" inputmode="decimal"')).join('')}</div>`,
+  f => {
+    const data = val(f, 'data'), v = Object.fromEntries(MEDIDAS.map(([k]) => [k, Number(val(f, k)) || 0]));
+    if (!Object.values(v).some(Boolean)) return erro('Preencha pelo menos uma medida.');
+    const igual = db.medidas.find(x => x.data === data && x !== m);
+    if (igual && !m) { for (const k in v) if (v[k]) igual[k] = v[k]; } // completa o registro do mesmo dia
+    else if (igual) return erro('Já existe um registro nesta data.');
+    else gravar('medidas', m, { data, ...v });
+  }, m && (() => { if (!confirm(`Apagar as medidas de ${curta(m.data)}?`)) return false; db.medidas = db.medidas.filter(x => x !== m); }));
 }
 function formItem(i, tipo) {
   tipo = i?.tipo || tipo; const nome = tipo === 'med' ? 'medicamento' : 'suplemento';
@@ -533,10 +692,26 @@ const ACOES = {
   marcar: b => {
     const d = db.feitos[diaSel] ||= {}, c = b.dataset.chave;
     if (d[c]) delete d[c]; else d[c] = diaSel === hoje() ? agora() : true;
+    if (c.startsWith('ex:')) { // marcar como feito já guarda a carga planejada; desmarcar tira
+      const ex = c.split(':')[2], e = achaExercicio(ex)?.e, reg = cargaDe(diaSel, ex);
+      if (d[c] && !reg && decimal(e?.carga)) gravarCarga(ex, diaSel, decimal(e.carga), e.reps, true);
+      if (!d[c] && reg?.auto) db.cargas = db.cargas.filter(x => x !== reg);
+    }
     salvar(); desenhar(); $(`[data-chave="${CSS.escape(c)}"]`)?.focus({ preventScroll: true });
   },
   treino: b => formTreino(achar('treinos', b.dataset.id)),
   cardio: b => formCardio(achar('cardios', b.dataset.id)),
+  carga: b => formCarga(b.dataset.id),
+  registro: b => formRegistro(achar('cargas', b.dataset.id)),
+  medida: b => formMedida(achar('medidas', b.dataset.id)),
+  'ver-medida': b => { medidaVista = b.dataset.k; desenhar(); },
+  gramas: b => { $('form', folha).elements.g.value = b.dataset.g; calcularKcal(); },
+  escolher: b => {
+    const a = achados[b.dataset.n], f = $('form', folha).elements;
+    f.nome.value = a.nome; f.k100.value = a.k100 || ''; f.g.value = a.g || (a.k100 ? 100 : '');
+    if (a.k100) calcularKcal(); else f.kcal.value = a.kcal;
+    $('#sugestoes').innerHTML = ''; mostrarOrigem();
+  },
   caloria: b => formCaloria(achar('calorias', b.dataset.id)),
   'meta-cardio': formMetaCardio,
   'meta-kcal': formMetaKcal,
@@ -566,11 +741,6 @@ document.addEventListener('click', e => {
   ACOES[b.dataset.act](b);
 });
 document.addEventListener('change', e => {
-  if (e.target.getAttribute('list') === 'usados') { // repete as calorias de um alimento já anotado
-    const x = [...db.calorias].reverse().find(c => c.nome.toLowerCase() === e.target.value.trim().toLowerCase()), f = e.target.form.elements;
-    if (x && !f.kcal.value) { f.kcal.value = x.kcal; f.qtd.value ||= x.qtd; }
-    return;
-  }
   const k = e.target.dataset.topico; if (!k) return;
   const o = new Set(db.ocultos || []); e.target.checked ? o.delete(k) : o.add(k);
   db.ocultos = [...o]; salvar();

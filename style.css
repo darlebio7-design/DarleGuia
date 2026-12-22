@@ -167,3 +167,27 @@ label.linha{margin:0;font-size:16px}
 .meta{padding:16px;margin-bottom:12px}
 .meta b{display:block;color:var(--tinta);font-size:18px}
 .meta .grande{font-size:28px}
+.painel button:last-child:nth-child(odd){grid-column:1/-1}
+/* treino, medidas e gráfico */
+.linha .anotar{color:var(--destaque);font-weight:600;font-size:14px}
+.seta{font-size:24px;color:var(--suave)}
+.abas{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 12px;padding:4px 16px;scrollbar-width:none}
+.abas::-webkit-scrollbar{display:none}
+.abas button{flex:none;min-height:44px;padding:0 16px;border-radius:22px;background:var(--papel);font-weight:600;font-size:15px}
+.abas [aria-current=true]{background:var(--marca);color:#fff}
+.grafico{background:var(--papel);border-radius:18px;padding:16px 12px 12px}
+.grafico figcaption{display:grid;grid-template-columns:1fr auto;align-items:baseline;padding:0 4px 8px;font-size:15px;color:var(--suave)}
+.grafico figcaption span{grid-column:1/-1}
+.grafico figcaption b{font-size:28px;color:var(--tinta);grid-column:1/-1}
+.grafico figcaption small{font-size:14px}
+.grafico svg{display:block;width:100%;touch-action:pan-y;font-size:11px}
+.grafico text{fill:var(--suave);font-variant-numeric:tabular-nums}
+.grafico .g{stroke:var(--linha);stroke-width:1}
+.grafico .mira{stroke:var(--suave);stroke-width:1;opacity:.6}
+.grafico .l{stroke:var(--marca);stroke-width:2;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.grafico .p{fill:var(--marca);stroke:var(--papel);stroke-width:2}
+#sugestoes{max-height:246px;overflow-y:auto;margin:-8px 0 16px}
+#sugestoes:empty{display:none}
+#sugestoes b{font-size:15px}
+.rapidas{display:flex;gap:8px;margin:-6px 0 8px}
+.rapidas button{flex:1;min-height:44px;border-radius:22px;background:var(--claro);font-size:15px;font-weight:600}
