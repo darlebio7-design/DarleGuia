@@ -1,11 +1,11 @@
 'use strict';
 /* ---------- dados (ficam só neste aparelho) ---------- */
 const CHAVE = 'darleguia';
-const VAZIO = { versao: 1, treinos: [], cardios: [], itens: [], ciclos: [], compromissos: [], feitos: {} };
+const VAZIO = { versao: 1, treinos: [], cardios: [], itens: [], ciclos: [], compromissos: [], calorias: [], feitos: {} };
 
 function valido(d) {
   return d && typeof d === 'object' && ['treinos', 'cardios', 'itens', 'ciclos'].every(k => Array.isArray(d[k])) &&
-    d.feitos && typeof d.feitos === 'object' && ['ocultos', 'compromissos'].every(k => d[k] === undefined || Array.isArray(d[k])) &&
+    d.feitos && typeof d.feitos === 'object' && ['ocultos', 'compromissos', 'calorias'].every(k => d[k] === undefined || Array.isArray(d[k])) &&
     d.treinos.every(t => Array.isArray(t.dias) && Array.isArray(t.exercicios)) &&
     d.itens.every(i => Array.isArray(i.dias) && Array.isArray(i.horarios));
 }
@@ -74,24 +74,26 @@ const doses = dia => db.itens.filter(i => itemVale(i, dia))
 const treinosDo = dia => db.treinos.filter(t => dia >= t.desde && t.dias.includes(deIso(dia).getDay()));
 const feito = (dia, ch) => db.feitos[dia]?.[ch];
 const chaveEx = (t, e) => `ex:${t.id}:${e.id}`;
-const tarefas = dia => [...doses(dia).map(d => d.chave), ...treinosDo(dia).flatMap(t => t.exercicios.map(e => chaveEx(t, e)))];
+const minCardio = dia => db.cardios.filter(c => c.data === dia).reduce((t, c) => t + Number(c.min), 0);
+const metaCardio = dia => { const m = db.metaCardio; return m?.min && dia >= m.desde && m.dias.includes(deIso(dia).getDay()) ? m.min : 0; };
+// Tudo o que está programado para o dia; true = já feito.
+const tarefas = dia => [...doses(dia).map(d => d.chave), ...treinosDo(dia).flatMap(t => t.exercicios.map(e => chaveEx(t, e)))].map(c => !!feito(dia, c))
+  .concat(metaCardio(dia) ? [minCardio(dia) >= metaCardio(dia)] : []);
 
 /* ---------- telas ---------- */
-let diaSel = hoje(), diaVisto = hoje();
-const ABAS = [['hoje', 'Hoje'], ['treinos', 'Treinos'], ['cardio', 'Cardio'], ['med', 'Medicamentos'], ['sup', 'Suplementos'], ['ciclos', 'Ciclos']];
-
+let diaSel = hoje(), diaVisto = hoje(), pctAntes = 0;
 // Ordem alfabética, com Outros sempre por último.
 const TOPICOS = [['agenda', 'Agenda'], ['entretenimento', 'Entretenimento'], ['estudo', 'Estudo'], ['financas', 'Finanças'],
   ['noticias', 'Notícias'], ['saude', 'Saúde'], ['trabalho', 'Trabalho'], ['outros', 'Outros']];
-const PRONTOS = { saude: 'saude/hoje', agenda: 'agenda' };
+const PRONTOS = { saude: 'saude', agenda: 'agenda' };
 const RESUMO = {
   saude: () => pendentes() ? `${pendentes()} para hoje` : 'Tudo em dia',
   agenda: () => { const n = db.compromissos.filter(c => c.data === hoje() && !c.feito).length; return n ? `${n} para hoje` : 'Nada para hoje'; }
 };
 const visiveis = () => TOPICOS.filter(([k]) => !(db.ocultos || []).includes(k));
-const pendentes = () => tarefas(hoje()).filter(c => !feito(hoje(), c)).length;
+const pendentes = () => tarefas(hoje()).filter(ok => !ok).length;
 const saudacao = () => { const h = new Date().getHours(); return h >= 5 && h < 12 ? 'Bom Dia' : h >= 12 && h < 18 ? 'Boa Tarde' : 'Boa Noite'; };
-const cabecalho = titulo => `<header class="cab"><button class="volta" data-ir="" aria-label="Voltar ao menu"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>${titulo}</h1></header>`;
+const cabecalho = (titulo, volta = '') => `<header class="cab"><button class="volta" data-ir="${volta}" aria-label="Voltar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>${titulo}</h1></header>`;
 const dataHora = () => `${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })} · ${agora()}`;
 
 function telaInicio(aba) {
@@ -106,37 +108,93 @@ function telaInicio(aba) {
   ${aba ? prioritarios() + abaHoje() : `<nav class="menu" aria-label="Tópicos">${grade}</nav>`}</div>`;
 }
 
+const SAUDE = [
+  ['treinos', 'Treino', '#f08a1d', () => { const t = treinosDo(hoje()); return t.length ? `Hoje: ${t.map(x => x.nome).join(', ')}` : db.treinos.length ? 'Sem treino hoje' : 'Criar treinos'; }],
+  ['cardio', 'Cardio', '#1f9d63', () => { const m = metaCardio(hoje()); return `${minCardio(hoje())}${m ? ` de ${m}` : ''} min hoje`; }],
+  ['med', 'Medicamentos', '#e0487f', () => resumoDoses('med')],
+  ['ciclos', 'Ciclo', '#2583d8', () => { const n = db.ciclos.filter(c => cicloAtivo(c, hoje())).length; return n ? `${n} em andamento` : 'Nenhum ativo'; }],
+  ['sup', 'Suplementos', '#1f9d63', () => resumoDoses('sup')],
+  ['calorias', 'Contagem de Calorias', '#f08a1d', () => `${num(kcalDo(hoje()))}${db.metaKcal ? ` de ${num(db.metaKcal)}` : ''} kcal`]
+];
+const num = n => Number(n).toLocaleString('pt-BR');
+const kcalDo = dia => db.calorias.filter(c => c.data === dia).reduce((t, c) => t + Number(c.kcal), 0);
+function resumoDoses(tipo) {
+  const ds = doses(hoje()).filter(d => d.i.tipo === tipo);
+  return ds.length ? `${ds.filter(d => feito(hoje(), d.chave)).length} de ${ds.length} hoje` : 'Nada para hoje';
+}
+// Ilustrações dos cartões: --i é a cor do cartão.
+const DESENHOS = {
+  treinos: '<path fill="var(--i)" d="M14 18h7a3 3 0 0 1 3 3v22a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3V21a3 3 0 0 1 3-3zM43 18h7a3 3 0 0 1 3 3v22a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3V21a3 3 0 0 1 3-3z"/><path fill="var(--i)" opacity=".55" d="M24 28h16v8H24zM5 25h6v14H5a2 2 0 0 1-2-2V27a2 2 0 0 1 2-2zM53 25h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-6z"/>',
+  cardio: '<path fill="var(--i)" opacity=".55" d="M26 3h12v5H26zM29.500 8h5v6h-5zM49 13l5 5-4 4-5-5z"/><circle cx="32" cy="36" r="24" fill="var(--i)"/><path d="M15 37h9l4-10 7 19 5-9h9" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
+  med: '<g transform="rotate(-45 26 32)"><path fill="var(--i)" d="M26 21h13a11 11 0 0 1 0 22H26z"/><path fill="var(--i)" opacity=".5" d="M26 21H13a11 11 0 0 0 0 22h13z"/><path d="M30 26h9" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g><circle cx="49" cy="48" r="11" fill="var(--i)"/><path d="M42.500 48h13" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+  ciclos: '<g fill="none" stroke="var(--i)" stroke-width="7"><path d="M10 34a22 22 0 0 1 37-17.500"/><path d="M54 30a22 22 0 0 1-37 17.500" opacity=".55"/></g><path fill="var(--i)" d="M54 6v18H36z"/><path fill="var(--i)" opacity=".55" d="M10 58V40h18z"/><path d="M32 24v9l6 4" fill="none" stroke="var(--i)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
+  sup: '<rect x="15" y="5" width="34" height="11" rx="3" fill="var(--i)" opacity=".55"/><path fill="var(--i)" d="M18 18h28c4 2 6 5 6 9v26a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6V27c0-4 2-7 6-9z"/><rect x="12" y="29" width="40" height="20" fill="#fff"/><path fill="var(--i)" d="M34.500 31L25 41h6l-1.500 7L39 38h-6z"/>',
+  calorias: '<path fill="var(--i)" d="M34 3c2 10 17 17 17 35a19 19 0 0 1-38 2c0-9 5-13 7-20 3 2 5 5 5.500 8C31 22 35 13 34 3z"/><path fill="#fff" opacity=".85" d="M33 31c1 6 8 9 8 17a9 9 0 0 1-18 0c0-5 3-7 4-10 2 1 3 2 3.500 4 2-3 3-6 2.500-11z"/>'
+};
+const ATLETA = `<svg class="atleta" viewBox="0 0 170 150" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Atleta correndo">
+  <path d="M4 48h28M14 66h24M2 86h22" stroke="#fff" stroke-width="4" opacity=".45"/>
+  <ellipse cx="88" cy="145" rx="50" ry="4" fill="#000" opacity=".16"/>
+  <path d="M97 52l19 16 17-13" stroke="#d99a72" stroke-width="9"/>
+  <path d="M79 88l-13 24-29 2" stroke="#d99a72" stroke-width="11"/><path d="M79 88l-9 17" stroke="#101016" stroke-width="17"/>
+  <path d="M35 107l-3 15" stroke="#17171e" stroke-width="9"/>
+  <path d="M80 88l31 9-7 32" stroke="#f0b48c" stroke-width="12"/><path d="M80 88l22 6" stroke="#22222b" stroke-width="19"/>
+  <path d="M103 134h15" stroke="#17171e" stroke-width="10"/>
+  <path d="M95 53L81 84" stroke="#fff" stroke-width="23"/>
+  <path d="M100 42l4-8" stroke="#f0b48c" stroke-width="9"/>
+  <circle cx="109" cy="23" r="12.500" fill="#f0b48c"/><path d="M97 25c-3-12 4-19 14-18 6 0 10 4 11 9-8 0-14 0-17 3-1 3-2 6-8 6z" fill="#22222b"/>
+  <path d="M93 53L70 65l5 21" stroke="#f0b48c" stroke-width="9.500"/><path d="M93 53l-11 6" stroke="#fff" stroke-width="14"/></svg>`;
+
+function barraDoDia() {
+  const t = tarefas(hoje()), ok = t.filter(Boolean).length, pct = t.length ? Math.round(ok / t.length * 100) : 0;
+  const frase = !t.length ? 'Nada programado para hoje. Cadastre seus treinos e horários.' : pct === 100 ? 'Tudo feito hoje. Parabéns!' : `${ok} de ${t.length} feitos`;
+  return `<button class="progresso" data-ir="hoje" aria-label="Progresso de hoje: ${pct}%. ${frase}"><span class="cima"><b>Seu dia</b><b>${pct}%</b></span>
+    <span class="trilho"><i data-pct="${pct}" style="width:${pctAntes}%"></i></span><small>${frase}</small></button>`;
+}
 function telaSaude(aba) {
-  const corpo = { hoje: abaHoje, treinos: abaTreinos, cardio: abaCardio, med: () => abaItens('med'), sup: () => abaItens('sup'), ciclos: abaCiclos }[aba];
-  return `${cabecalho('Saúde')}<div class="corpo">
-  <nav class="abas" aria-label="Seções de saúde">${ABAS.map(([k, n]) => `<button data-ir="saude/${k}" aria-current="${k === aba}">${n}</button>`).join('')}</nav>${corpo()}</div>`;
+  const sub = SAUDE.find(x => x[0] === aba);
+  if (sub) {
+    const corpo = { treinos: abaTreinos, cardio: abaCardio, med: () => abaItens('med'), ciclos: abaCiclos, sup: () => abaItens('sup'), calorias: abaCalorias }[aba];
+    return `${cabecalho(sub[1], 'saude')}<div class="corpo">${corpo()}</div>`;
+  }
+  return `<header class="cab capa"><button class="volta" data-ir="" aria-label="Voltar ao menu"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Saúde</h1>${ATLETA}</header>
+  <div class="corpo">${barraDoDia()}</div>
+  <nav class="painel" aria-label="Opções de saúde"><div>${SAUDE.map(([k, n, cor, info]) => `<button data-ir="saude/${k}" style="--i:${cor}"><b>${n}</b><svg viewBox="0 0 64 64" aria-hidden="true">${DESENHOS[k]}</svg><small>${esc(info())}</small></button>`).join('')}</div></nav>`;
 }
 
 const marcar = (dia, chave, nome, sub, antes = '') =>
   `<button class="linha" data-act="marcar" data-chave="${esc(chave)}" aria-pressed="${!!feito(dia, chave)}">${antes}<span class="txt"><b>${esc(nome)}</b>${sub}</span><span class="marca">${icone('ok')}</span></button>`;
 
-function abaHoje() {
-  const h = hoje(), dia = diaSel;
-  const faixa = [-6, -5, -4, -3, -2, -1, 0].map(n => {
-    const d = iso(somar(new Date(), n)), t = tarefas(d), f = t.filter(c => feito(d, c)).length;
-    const estado = t.length && f === t.length ? 'tudo' : f ? 'parte' : '';
-    const fala = `${deIso(d).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric' })}, ${f} de ${t.length} feitos`;
-    return `<button class="${estado}" data-act="dia" data-dia="${d}" aria-pressed="${d === dia}" aria-label="${fala}">${SEM[deIso(d).getDay()]}<b>${deIso(d).getDate()}</b><i></i></button>`;
-  }).join('');
-  const ds = doses(dia).map(({ i, h: hr, chave }) => {
+function faixaDias(estadoDe) {
+  return `<div class="dias">${[-6, -5, -4, -3, -2, -1, 0].map(n => {
+    const d = iso(somar(new Date(), n)), [estado, info] = estadoDe(d);
+    const fala = `${deIso(d).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric' })}, ${info}`;
+    return `<button class="${estado}" data-act="dia" data-dia="${d}" aria-pressed="${d === diaSel}" aria-label="${fala}">${SEM[deIso(d).getDay()]}<b>${deIso(d).getDate()}</b><i></i></button>`;
+  }).join('')}</div>`;
+}
+function linhasDoses(dia, tipo) {
+  const h = hoje();
+  return doses(dia).filter(d => !tipo || d.i.tipo === tipo).map(({ i, h: hr, chave }) => {
     const f = feito(dia, chave), atraso = !f && (dia < h || hr < agora());
     const sub = f ? `<small>Tomado${f === true ? '' : ' às ' + esc(f)}</small>` : `<small>${esc(i.dose)}${atraso ? `${i.dose ? ' · ' : ''}<span class="atraso">não marcado</span>` : ''}</small>`;
     return marcar(dia, chave, i.nome, sub, `<span class="hora">${esc(hr)}</span>`);
   }).join('');
-  const ts = treinosDo(dia).map(t => `<section><h2>Treino: ${esc(t.nome)}</h2>${t.exercicios.length
-    ? `<div class="lista">${t.exercicios.map(e => marcar(dia, chaveEx(t, e), e.nome, `<small>${esc(detEx(e))}</small>`)).join('')}</div>`
-    : '<p class="vazio">Este treino ainda não tem exercícios.</p>'}</section>`).join('');
-  const cs = db.cardios.filter(c => c.data === dia);
-  const ciclos = db.ciclos.filter(c => cicloAtivo(c, dia));
-  return `<div class="dias">${faixa}</div>
-  <section><h2>Medicamentos e suplementos</h2>${ds ? `<div class="lista">${ds}</div>` : '<p class="vazio">Nada para tomar neste dia. Cadastre nas abas Medicamentos e Suplementos.</p>'}</section>
-  ${ts || '<section><h2>Treino</h2><p class="vazio">Nenhum treino neste dia. Monte os seus na aba Treinos.</p></section>'}
-  <section><h2>Cardio</h2>${cs.length ? `<div class="lista">${cs.map(linhaCardio).join('')}</div>` : ''}<button class="botao claro" data-act="cardio">Registrar cardio</button></section>
+}
+const blocosTreino = dia => treinosDo(dia).map(t => `<section><h2>Treino: ${esc(t.nome)}</h2>${t.exercicios.length
+  ? `<div class="lista">${t.exercicios.map(e => marcar(dia, chaveEx(t, e), e.nome, `<small>${esc(detEx(e))}</small>`)).join('')}</div>`
+  : '<p class="vazio">Este treino ainda não tem exercícios.</p>'}</section>`).join('');
+const barraMeta = (valor, meta) => `<span class="barra" style="display:block"><i style="width:${Math.min(100, valor / meta * 100)}%"></i></span>`;
+function metaDoCardio(dia) {
+  const m = metaCardio(dia), v = minCardio(dia);
+  return m ? `<div class="vazio meta"><b>${v} de ${m} min</b> ${v >= m ? 'Meta do dia cumprida' : `Faltam ${m - v} min`}${barraMeta(v, m)}</div>` : '';
+}
+
+function abaHoje() {
+  const dia = diaSel, ds = linhasDoses(dia), ts = blocosTreino(dia);
+  const cs = db.cardios.filter(c => c.data === dia), ciclos = db.ciclos.filter(c => cicloAtivo(c, dia));
+  return `${faixaDias(d => { const t = tarefas(d), f = t.filter(Boolean).length; return [t.length && f === t.length ? 'tudo' : f ? 'parte' : '', `${f} de ${t.length} feitos`]; })}
+  <section><h2>Medicamentos e suplementos</h2>${ds ? `<div class="lista">${ds}</div>` : '<p class="vazio">Nada para tomar neste dia. Cadastre em Saúde.</p>'}</section>
+  ${ts || '<section><h2>Treino</h2><p class="vazio">Nenhum treino neste dia. Monte os seus em Saúde.</p></section>'}
+  <section><h2>Cardio</h2>${metaDoCardio(dia)}${cs.length ? `<div class="lista">${cs.map(linhaCardio).join('')}</div>` : ''}<button class="botao claro" data-act="cardio">Registrar cardio</button></section>
   ${ciclos.length ? `<section><h2>Ciclos em andamento</h2><div class="lista">${ciclos.map(c => linhaCiclo(c, dia)).join('')}</div></section>` : ''}`;
 }
 
@@ -144,8 +202,8 @@ const detEx = e => juntar(e.series && e.reps ? `${e.series} × ${e.reps}` : e.se
 const linha = (act, id, nome, sub, extra = '') => `<button class="linha" data-act="${act}" data-id="${esc(id)}"><span class="txt"><b>${esc(nome)}</b><small>${esc(sub)}</small>${extra}</span></button>`;
 
 function abaTreinos() {
-  return `<section>${db.treinos.length ? `<div class="lista">${db.treinos.map(t => linha('treino', t.id, t.nome, `${diasTexto(t.dias)} · ${t.exercicios.length} ${t.exercicios.length === 1 ? 'exercício' : 'exercícios'}`)).join('')}</div>`
-    : '<p class="vazio">Crie seus treinos (A, B, C ou por grupo muscular) e escolha os dias da semana. Eles aparecem em Hoje no dia certo.</p>'}
+  return `${blocosTreino(hoje())}<section>${db.treinos.length ? `<h2>Meus treinos</h2><div class="lista">${db.treinos.map(t => linha('treino', t.id, t.nome, `${diasTexto(t.dias)} · ${t.exercicios.length} ${t.exercicios.length === 1 ? 'exercício' : 'exercícios'}`)).join('')}</div>`
+    : '<p class="vazio">Crie seus treinos (A, B, C ou por grupo muscular) e escolha os dias da semana. No dia certo, eles aparecem aqui e em Hoje para você marcar.</p>'}
     <button class="botao" data-act="treino">Novo treino</button></section>`;
 }
 
@@ -154,15 +212,17 @@ function abaCardio() {
   const lista = [...db.cardios].sort((a, b) => b.data.localeCompare(a.data));
   const ini = iso(somar(new Date(), -6)), sete = lista.filter(c => c.data >= ini && c.data <= hoje());
   const min = sete.reduce((s, c) => s + Number(c.min), 0);
-  return `<section>${lista.length ? `<h2>${min} min nos últimos 7 dias</h2><div class="lista">${lista.map(linhaCardio).join('')}</div>`
-    : '<p class="vazio">Registre caminhada, corrida, bike ou o que fizer. O total da semana aparece aqui.</p>'}
-    <button class="botao" data-act="cardio">Registrar cardio</button></section>`;
+  return `<section>${metaDoCardio(hoje())}<button class="botao" data-act="cardio">Registrar cardio</button>
+    <button class="botao claro" data-act="meta-cardio">${db.metaCardio?.min ? 'Alterar meta diária' : 'Definir meta diária'}</button></section>
+  <section>${lista.length ? `<h2>${min} min nos últimos 7 dias</h2><div class="lista">${lista.map(linhaCardio).join('')}</div>`
+    : '<p class="vazio">Registre caminhada, corrida, bike ou o que fizer. O total da semana aparece aqui.</p>'}</section>`;
 }
 
 function abaItens(tipo) {
-  const l = db.itens.filter(i => i.tipo === tipo), med = tipo === 'med';
-  return `<section>${l.length ? `<div class="lista">${l.map(i => linha('item', i.id, i.nome, juntar(i.pausado && 'pausado', i.dose, i.horarios.join(', '), diasTexto(i.dias), db.ciclos.find(c => c.id === i.ciclo)?.nome))).join('')}</div>`
-    : `<p class="vazio">Cadastre ${med ? 'o medicamento' : 'o suplemento'}, a dose e os horários. Ele aparece em Hoje para você marcar quando tomar.</p>`}
+  const l = db.itens.filter(i => i.tipo === tipo), med = tipo === 'med', ds = linhasDoses(hoje(), tipo);
+  return `${ds ? `<section><h2>Para tomar hoje</h2><div class="lista">${ds}</div></section>` : ''}
+  <section>${l.length ? `<h2>${med ? 'Meus medicamentos' : 'Meus suplementos'}</h2><div class="lista">${l.map(i => linha('item', i.id, i.nome, juntar(i.pausado && 'pausado', i.dose, i.horarios.join(', '), diasTexto(i.dias), db.ciclos.find(c => c.id === i.ciclo)?.nome))).join('')}</div>`
+    : `<p class="vazio">Cadastre ${med ? 'o medicamento' : 'o suplemento'}, a dose e os horários. Ele aparece aqui e em Hoje para você marcar quando tomar.</p>`}
     <button class="botao" data-act="item" data-tipo="${tipo}">${med ? 'Novo medicamento' : 'Novo suplemento'}</button>
     ${l.some(i => !i.pausado) ? `<button class="botao claro" data-act="lembretes" data-tipo="${tipo}">Criar lembretes no Calendário</button>
     <p class="dica">Gera um arquivo com alarmes nos horários cadastrados, para abrir no Calendário do iPhone. Se mudar um horário aqui, ajuste lá também.</p>` : ''}</section>`;
@@ -181,6 +241,16 @@ function abaCiclos() {
   return `<section>${l.length ? `<div class="lista">${l.map(c => linhaCiclo(c)).join('')}</div>`
     : '<p class="vazio">Um ciclo é um período com começo e fim. Ligue medicamentos e suplementos a ele, e eles só aparecem enquanto o ciclo estiver em andamento.</p>'}
     <button class="botao" data-act="ciclo">Novo ciclo</button></section>`;
+}
+
+const REFEICOES = ['Café da manhã', 'Almoço', 'Lanche', 'Jantar', 'Outros'];
+function abaCalorias() {
+  const cs = db.calorias.filter(c => c.data === diaSel), v = kcalDo(diaSel), m = db.metaKcal;
+  return `${faixaDias(d => [kcalDo(d) ? 'tudo' : '', `${num(kcalDo(d))} kcal`])}
+  <section><div class="vazio meta"><b class="grande">${num(v)} kcal</b> ${m ? `${v > m ? `${num(v - m)} acima da meta de ${num(m)}` : `Restam ${num(m - v)} da meta de ${num(m)}`}${barraMeta(v, m)}` : 'Sem meta diária definida'}</div>
+    <button class="botao" data-act="caloria">Adicionar alimento</button>
+    <button class="botao claro" data-act="meta-kcal">${m ? 'Alterar meta diária' : 'Definir meta diária'}</button></section>
+  ${REFEICOES.map(rf => { const l = cs.filter(c => c.refeicao === rf); return l.length ? `<section><h2>${rf}: ${num(l.reduce((t, c) => t + c.kcal, 0))} kcal</h2><div class="lista">${l.map(c => linha('caloria', c.id, c.nome, juntar(`${num(c.kcal)} kcal`, c.qtd))).join('')}</div></section>` : ''; }).join('')}`;
 }
 
 /* ---------- agenda ---------- */
@@ -243,12 +313,12 @@ function telaAjustes() {
 
 function desenhar() {
   const [tela, aba] = location.hash.slice(1).split('/');
-  $('#app').innerHTML = tela === 'saude' ? telaSaude(ABAS.some(a => a[0] === aba) ? aba : 'hoje') : tela === 'agenda' ? telaAgenda() : tela === 'ajustes' ? telaAjustes() : telaInicio(tela === 'hoje');
+  $('#app').innerHTML = tela === 'saude' ? telaSaude(aba) : tela === 'agenda' ? telaAgenda() : tela === 'ajustes' ? telaAjustes() : telaInicio(tela === 'hoje');
   const n = pendentes();
   $('#conta').textContent = n || '';
   $('#sino').setAttribute('aria-label', n ? `${n} pendentes hoje` : 'Nada pendente hoje');
-  const abas = $('.abas'), atual = $('.abas [aria-current=true]');
-  if (atual) abas.scrollLeft = atual.offsetLeft - (abas.clientWidth - atual.offsetWidth) / 2;
+  const b = $('[data-pct]');
+  if (b) { b.getBoundingClientRect(); pctAntes = +b.dataset.pct; b.style.width = pctAntes + '%'; } // corre da última posição até a atual
 }
 
 /* ---------- formulários ---------- */
@@ -317,7 +387,7 @@ function formLocal() {
 }
 function escolherNovo() {
   folha.innerHTML = `<form><div class="folha-topo"><h2 id="folha-titulo">Adicionar</h2><button type="button" class="link" data-act="fechar">Cancelar</button></div>
-    <div class="lista">${[['compromisso', 'Compromisso'], ['item', 'Medicamento', 'med'], ['item', 'Suplemento', 'sup'], ['treino', 'Treino'], ['cardio', 'Cardio'], ['ciclo', 'Ciclo']]
+    <div class="lista">${[['compromisso', 'Compromisso'], ['item', 'Medicamento', 'med'], ['item', 'Suplemento', 'sup'], ['treino', 'Treino'], ['cardio', 'Cardio'], ['ciclo', 'Ciclo'], ['caloria', 'Alimento (calorias)']]
     .map(([a, n, t]) => `<button type="button" class="linha" data-act="${a}" ${t ? `data-tipo="${t}"` : ''}><b>${n}</b></button>`).join('')}</div></form>`;
   folha.showModal();
 }
@@ -351,6 +421,30 @@ function formCardio(c) {
     ${campo('Data', 'data', c?.data || diaSel, 'type="date" required')}
     <div class="dupla">${campo('Minutos', 'min', c?.min, 'type="number" min="1" inputmode="numeric" required')}${campo('Distância (km)', 'km', c?.km, 'type="number" min="0" step="any" inputmode="decimal"')}</div>${obs(c?.obs)}`,
   f => gravar('cardios', c, { tipo: val(f, 'tipo'), data: val(f, 'data'), min: Number(val(f, 'min')), km: Number(val(f, 'km')) || 0, obs: val(f, 'obs') }), remover('cardios', c));
+}
+function formMetaCardio() {
+  const m = db.metaCardio;
+  abrir('Meta diária de cardio', `${campo('Minutos por dia', 'min', m?.min, 'type="number" min="0" inputmode="numeric"')}${semana(m?.dias || [1, 2, 3, 4, 5])}
+    <p class="dica" style="margin:0 0 8px">A meta entra na barra de progresso nos dias marcados. Deixe os minutos em branco para tirar a meta.</p>`,
+  f => {
+    const min = Number(val(f, 'min')), dias = lerDias(f);
+    if (min && !dias.length) return erro('Escolha pelo menos um dia da semana.');
+    db.metaCardio = min ? { min, dias, desde: m?.desde || hoje() } : null;
+  });
+}
+function formMetaKcal() {
+  abrir('Meta diária de calorias', campo('Calorias por dia (kcal)', 'kcal', db.metaKcal, 'type="number" min="0" inputmode="numeric" placeholder="Em branco, sem meta"'),
+    f => { db.metaKcal = Number(val(f, 'kcal')) || 0; });
+}
+function formCaloria(c) {
+  const h = new Date().getHours(), rf = c?.refeicao || (h >= 4 && h < 11 ? REFEICOES[0] : h >= 11 && h < 15 ? REFEICOES[1] : h >= 15 && h < 18 ? REFEICOES[2] : h >= 18 && h < 23 ? REFEICOES[3] : REFEICOES[4]);
+  const usados = [...new Map(db.calorias.map(x => [x.nome.toLowerCase(), x])).values()];
+  abrir(c ? 'Editar alimento' : 'Adicionar alimento', `${campo('Alimento', 'nome', c?.nome, 'required list="usados" placeholder="Ex.: Arroz e feijão"')}
+    <datalist id="usados">${usados.map(x => `<option value="${esc(x.nome)}">`).join('')}</datalist>
+    <div class="dupla">${campo('Calorias (kcal)', 'kcal', c?.kcal, 'type="number" min="0" inputmode="numeric" required')}${campo('Quantidade', 'qtd', c?.qtd, 'placeholder="Ex.: 150 g"')}</div>
+    <label>Refeição<select name="refeicao">${REFEICOES.map(x => `<option ${x === rf ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+    ${campo('Data', 'data', c?.data || diaSel, 'type="date" required')}`,
+  f => gravar('calorias', c, { nome: val(f, 'nome'), kcal: Number(val(f, 'kcal')), qtd: val(f, 'qtd'), refeicao: f.elements.refeicao.value, data: val(f, 'data') }), remover('calorias', c));
 }
 function formItem(i, tipo) {
   tipo = i?.tipo || tipo; const nome = tipo === 'med' ? 'medicamento' : 'suplemento';
@@ -443,6 +537,9 @@ const ACOES = {
   },
   treino: b => formTreino(achar('treinos', b.dataset.id)),
   cardio: b => formCardio(achar('cardios', b.dataset.id)),
+  caloria: b => formCaloria(achar('calorias', b.dataset.id)),
+  'meta-cardio': formMetaCardio,
+  'meta-kcal': formMetaKcal,
   item: b => formItem(achar('itens', b.dataset.id), b.dataset.tipo),
   ciclo: b => formCiclo(achar('ciclos', b.dataset.id)),
   nome: formNome,
@@ -469,6 +566,11 @@ document.addEventListener('click', e => {
   ACOES[b.dataset.act](b);
 });
 document.addEventListener('change', e => {
+  if (e.target.getAttribute('list') === 'usados') { // repete as calorias de um alimento já anotado
+    const x = [...db.calorias].reverse().find(c => c.nome.toLowerCase() === e.target.value.trim().toLowerCase()), f = e.target.form.elements;
+    if (x && !f.kcal.value) { f.kcal.value = x.kcal; f.qtd.value ||= x.qtd; }
+    return;
+  }
   const k = e.target.dataset.topico; if (!k) return;
   const o = new Set(db.ocultos || []); e.target.checked ? o.delete(k) : o.add(k);
   db.ocultos = [...o]; salvar();
