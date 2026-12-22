@@ -1,12 +1,13 @@
 'use strict';
 /* ---------- dados (ficam só neste aparelho) ---------- */
 const CHAVE = 'darleguia';
-const VAZIO = { versao: 1, treinos: [], cardios: [], itens: [], ciclos: [], compromissos: [], calorias: [], fotos: [], cargas: [], medidas: [], sessoes: [], exames: [], glicemias: [], tratamentos: [], aplicacoes: [], sintomas: {}, feitos: {} };
+const VAZIO = { versao: 1, treinos: [], cardios: [], itens: [], ciclos: [], compromissos: [], calorias: [], fotos: [], cargas: [], medidas: [], sessoes: [], exames: [], glicemias: [], tratamentos: [], aplicacoes: [], estudos: [], simulados: [], sintomas: {}, feitos: {} };
 
 function valido(d) {
   return d && typeof d === 'object' && ['treinos', 'cardios', 'itens', 'ciclos'].every(k => Array.isArray(d[k])) &&
-    d.feitos && typeof d.feitos === 'object' && ['ocultos', 'compromissos', 'calorias', 'fotos', 'cargas', 'medidas', 'sessoes', 'exames', 'glicemias', 'tratamentos', 'aplicacoes'].every(k => d[k] === undefined || Array.isArray(d[k])) &&
+    d.feitos && typeof d.feitos === 'object' && ['ocultos', 'compromissos', 'calorias', 'fotos', 'cargas', 'medidas', 'sessoes', 'exames', 'glicemias', 'tratamentos', 'aplicacoes', 'estudos', 'simulados'].every(k => d[k] === undefined || Array.isArray(d[k])) &&
     (d.tratamentos || []).every(t => Array.isArray(t.fases) && t.fases.length) && (!d.sintomas || typeof d.sintomas === 'object') &&
+    (!d.ifmg || ['leg', 'esp', 'temas'].every(k => Array.isArray(d.ifmg[k])) && [d.ifmg.inicio, d.ifmg.prova].every(x => /^\d{4}-\d\d-\d\d$/.test(x)) && d.ifmg.inicio < d.ifmg.prova) &&
     (d.exames || []).every(x => Array.isArray(x.resultados)) &&
     d.treinos.every(t => Array.isArray(t.dias) && Array.isArray(t.exercicios)) &&
     d.itens.every(i => Array.isArray(i.dias) && Array.isArray(i.horarios));
@@ -140,8 +141,9 @@ let diaSel = hoje(), diaVisto = hoje(), pctAntes = 0;
 // Ordem alfabética, com Outros sempre por último.
 const TOPICOS = [['agenda', 'Agenda'], ['entretenimento', 'Entretenimento'], ['estudo', 'Estudo'], ['financas', 'Finanças'],
   ['noticias', 'Notícias'], ['saude', 'Saúde'], ['trabalho', 'Trabalho'], ['outros', 'Outros']];
-const PRONTOS = { saude: 'saude', agenda: 'agenda' };
+const PRONTOS = { saude: 'saude', agenda: 'agenda', estudo: 'estudo' };
 const RESUMO = {
+  estudo: () => db.ifmg ? fraseProva() : 'Preparação IFMG',
   saude: () => pendentes() ? `${pendentes()} para hoje` : 'Tudo em dia',
   agenda: () => { const n = db.compromissos.filter(c => c.data === hoje() && !c.feito).length; return n ? `${n} para hoje` : 'Nada para hoje'; }
 };
@@ -814,7 +816,7 @@ function formGlicemia(g) {
 // Gráfico de linha de uma série. Tocar ou arrastar mostra o valor de cada data;
 // os mesmos valores estão na lista de registros abaixo dele.
 let pontosGraf = [];
-function grafico(pts, un, nome, compara = true, meta = 0) {
+function grafico(pts, un, nome, compara = true, meta = 0, textoMeta = 'Meta: abaixo de') {
   const L = 340, A = 190, x0 = 40, x1 = L - 16, y0 = A - 26, y1 = 14, vs = pts.map(p => p.v);
   let mi = Math.min(...vs, meta || Infinity), ma = Math.max(...vs, meta);
   if (mi === ma) { mi -= 1; ma += 1; }
@@ -831,7 +833,7 @@ function grafico(pts, un, nome, compara = true, meta = 0) {
     <svg id="graf" viewBox="0 0 ${L} ${A}" tabindex="0" role="img" aria-label="${nome}: de ${num(vs[0])} para ${num(vs.at(-1))} ${un}, ${pts.length} registros. Use as setas para ver cada data.">${grade}
     <text x="${pts.length > 1 ? x0 : (x0 + x1) / 2}" y="${A - 6}" text-anchor="${pts.length > 1 ? 'start' : 'middle'}">${curta(pts[0].data)}</text>${pts.length > 1 ? `<text x="${x1}" y="${A - 6}" text-anchor="end">${curta(u.data)}</text>` : ''}
     <path id="mira" class="mira" d="M${u.x} ${y1}V${y0}"/><path class="l" d="M${pontosGraf.map(p => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L')}"/>
-    ${pts.length <= 20 ? pontosGraf.map(p => `<circle class="p" cx="${p.x}" cy="${p.y}" r="4"/>`).join('') : ''}<circle id="foco" class="p" cx="${u.x}" cy="${u.y}" r="6"/></svg>${meta ? `<p class="leg-meta"><i></i>Meta: abaixo de ${num(meta)} ${un}</p>` : ''}</figure>`;
+    ${pts.length <= 20 ? pontosGraf.map(p => `<circle class="p" cx="${p.x}" cy="${p.y}" r="4"/>`).join('') : ''}<circle id="foco" class="p" cx="${u.x}" cy="${u.y}" r="6"/></svg>${meta ? `<p class="leg-meta"><i></i>${textoMeta} ${num(meta)} ${un}</p>` : ''}</figure>`;
 }
 let pontoAtual = -1;
 function focarPonto(n) {
@@ -921,7 +923,7 @@ function atualizarSino() {
 }
 function desenhar() {
   const [tela, aba, id, id2] = location.hash.slice(1).split('/');
-  $('#app').innerHTML = tela === 'saude' ? telaSaude(aba, id, id2) : tela === 'agenda' ? telaAgenda() : tela === 'ajustes' ? telaAjustes() : telaInicio(tela === 'hoje');
+  $('#app').innerHTML = tela === 'saude' ? telaSaude(aba, id, id2) : tela === 'estudo' ? telaEstudo(aba, id, id2) : tela === 'agenda' ? telaAgenda() : tela === 'ajustes' ? telaAjustes() : telaInicio(tela === 'hoje');
   atualizarSino(); mostrarFotos();
   pontoAtual = -1;
   const b = $('[data-pct]');
@@ -995,7 +997,7 @@ function formLocal() {
 }
 function escolherNovo() {
   folha.innerHTML = `<form><div class="folha-topo"><h2 id="folha-titulo">Adicionar</h2><button type="button" class="link" data-act="fechar">Cancelar</button></div>
-    <div class="lista">${[['compromisso', 'Compromisso'], ['item', 'Medicamento', 'med'], ['item', 'Suplemento', 'sup'], ['treino', 'Treino'], ['cardio', 'Cardio'], ['aplicacao', 'Dose do ciclo'], ['refeicao', 'Refeição (calorias)'], ['peso', 'Peso'], ['medida', 'Medidas antropométricas', 'antro'], ['medida', 'Bioimpedância', 'bio'], ['glicemia', 'Glicemia capilar'], ['exame', 'Exame']]
+    <div class="lista">${[['compromisso', 'Compromisso'], ['item', 'Medicamento', 'med'], ['item', 'Suplemento', 'sup'], ['treino', 'Treino'], ['cardio', 'Cardio'], ['aplicacao', 'Dose do ciclo'], ['refeicao', 'Refeição (calorias)'], ['peso', 'Peso'], ['medida', 'Medidas antropométricas', 'antro'], ['medida', 'Bioimpedância', 'bio'], ['glicemia', 'Glicemia capilar'], ['exame', 'Exame'], ['estudo', 'Estudo'], ['simulado', 'Simulado']]
     .map(([a, n, t]) => `<button type="button" class="linha" data-act="${a}" ${t ? `data-tipo="${t}"` : ''}><b>${n}</b></button>`).join('')}</div></form>`;
   folha.showModal();
 }
@@ -1172,6 +1174,7 @@ const achar = (col, id) => db[col].find(x => x.id === id);
 const ACOES = {
   ...ACOES_COMIDA,
   ...ACOES_MEDIDAS,
+  ...ACOES_ESTUDO,
   dia: b => { rascunho = null; diaSel = b.dataset.dia; mesVisto = diaSel.slice(0, 7); desenhar(); $(`[data-dia="${diaSel}"]`)?.focus({ preventScroll: true }); },
   mes: b => { mesVisto = iso(new Date(+mesVisto.slice(0, 4), +mesVisto.slice(5) - 1 + +b.dataset.n, 1)).slice(0, 7); desenhar(); $(`[data-n="${b.dataset.n}"]`).focus({ preventScroll: true }); },
   'ir-hoje': () => { diaSel = hoje(); mesVisto = diaSel.slice(0, 7); desenhar(); },
@@ -1272,6 +1275,7 @@ folha.addEventListener('submit', e => {
 });
 folha.addEventListener('input', e => {
   const f = e.target.form, d = $('#distancia', folha);
+  if (e.target.name === 'tipo-sim') $('#campos-sim').innerHTML = camposSim(e.target.value, simBase);
   if (e.target.name === 'freq') $('#campo-cada').hidden = e.target.value !== '';
   if (e.target.name === 'trat') { const t = achar('tratamentos', e.target.value); $('#un-dose').textContent = t.un; f.elements.dose.value = numero(doseDe(t)); }
   if (!d) return;

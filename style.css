@@ -425,3 +425,26 @@ details{margin-bottom:16px}
 summary{min-height:44px;font-weight:700;display:list-item;padding:10px 0;cursor:pointer}
 .calculados{background:var(--papel);border-radius:18px;padding:14px 8px}
 .ultimos dd{white-space:nowrap;flex:none}
+/* estudo */
+.quadro .titulo h2::first-letter{text-transform:none}
+.nota-est{color:var(--suave);font-size:15px}
+.dia-est{width:50px;font-size:13px;font-weight:500;color:var(--suave)}
+.dia-est b{font-size:14px;color:var(--tinta);white-space:nowrap}
+.conta-est{flex:none;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--suave)}
+.conta-est.tudo{color:var(--ok)}
+.linha[aria-current=true]{box-shadow:inset 4px 0 0 var(--marca)}
+.lista .linha small{display:-webkit-box;-webkit-box-orient:vertical}
+[data-ir^="estudo/ifmg/cronograma/"] small{-webkit-line-clamp:2;overflow:hidden}
+.plano+.dupla{margin:-4px 0 24px}
+.plano+.dupla .botao{margin:0;font-size:15px}
+.prova-est{display:flex;align-items:center;gap:14px}
+.prova-est svg{width:64px;height:64px;flex:none}
+.prova-est b{display:block;font-size:22px}
+.prova-est small{color:var(--suave);font-size:14px}
+textarea.alta{min-height:180px}
+details.quadro{padding:6px 14px}
+details.quadro summary{list-style:none}
+details.quadro summary::-webkit-details-marker{display:none}
+details.quadro .barra,.titulo .barra{display:block;margin:0 0 4px}
+details.quadro .linha{padding:10px 0}
+.topico[aria-pressed=true]>.txt b{text-decoration:none}
