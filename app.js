@@ -39,11 +39,15 @@ const diasTexto = d => d.length === 7 ? 'todos os dias' : d.length ? d.map(n => 
 const juntar = (...a) => a.filter(Boolean).join(' · ');
 
 const TRACOS = {
-  saude: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
-  mercado: '<path d="M3 4h2l2.5 11h10L20 7H6"/><circle cx="9" cy="19.5" r="1"/><circle cx="16" cy="19.5" r="1"/>',
-  filmes: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/>',
-  agenda: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
-  musicas: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  agenda: '<rect x="3" y="4.500" width="18" height="16.500" rx="2"/><path d="M3 9.500h18M8 2.500v4M16 2.500v4M7 13h2M11 13h2M15 13h2M7 17h2M11 17h2"/>',
+  entretenimento: '<path d="M4 10h16v10.500H4zM4 10l-.8-3.500L18.800 3l.8 3.500zM7.500 5.500l2.500 3M12.500 4.400l2.500 3"/><path d="M10.300 13v4.500l4-2.250z"/>',
+  estudo: '<path d="M12 6.500C10 4.800 7 4.200 2.500 4.500v14c4.500-.3 7.500.3 9.500 2 2-1.700 5-2.300 9.500-2v-14C17 4.200 14 4.800 12 6.500zM12 6.500v14M5.500 8.500c1.500 0 2.700.2 3.800.7M5.500 12c1.500 0 2.700.2 3.800.7M18.500 8.500c-1.500 0-2.700.2-3.800.7M18.500 12c-1.500 0-2.700.2-3.800.7"/>',
+  financas: '<path d="M4 7.500h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-12a2 2 0 0 1 2-2h12v3"/><path d="M21 11.500h-5a2.500 2.500 0 0 0 0 5h5M16.200 14h.1"/>',
+  noticias: '<path d="M17.500 8h4v10a2.500 2.500 0 0 1-2.500 2.500H5A2.500 2.500 0 0 1 2.500 18V3.500h15V18a2 2 0 0 0 1.500 2.400"/><path d="M5.500 7h9M5.500 10.500h3.500v4H5.500zM11.500 11h3M11.500 14h3M5.500 17.300h9"/>',
+  saude: '<path d="M12 20.500C5.500 16 2.500 12.500 2.500 8.700A4.900 4.900 0 0 1 12 7a4.900 4.900 0 0 1 9.500 1.700c0 3.800-3 7.300-9.500 11.800z"/><path d="M5.500 12h3l1.500-3 2.500 5.500 1.500-2.500h4"/>',
+  trabalho: '<rect x="2.500" y="7" width="19" height="13" rx="2"/><path d="M8.500 7V5a1.500 1.500 0 0 1 1.500-1.500h4A1.500 1.500 0 0 1 15.500 5v2M2.500 11.500c3 1.700 5.500 2.300 8 2.400M21.500 11.500c-3 1.700-5.500 2.300-8 2.400M10.500 12.500h3v3h-3z"/>',
+  outros: '<rect x="3" y="3" width="7" height="7" rx="1.500"/><rect x="14" y="3" width="7" height="7" rx="1.500"/><rect x="3" y="14" width="7" height="7" rx="1.500"/><path d="M17.500 14v7M14 17.500h7"/>',
+  pino: '<path d="M12 21.500c-4.500-5-7-8.300-7-11.500a7 7 0 0 1 14 0c0 3.200-2.500 6.500-7 11.500z"/><circle cx="12" cy="10" r="2.500"/>',
   ok: '<path d="M5 12.5l5 5 9-11"/>'
 };
 const icone = n => `<svg class="icone" viewBox="0 0 24 24" aria-hidden="true">${TRACOS[n]}</svg>`;
@@ -75,21 +79,25 @@ const tarefas = dia => [...doses(dia).map(d => d.chave), ...treinosDo(dia).flatM
 let diaSel = hoje(), diaVisto = hoje();
 const ABAS = [['hoje', 'Hoje'], ['treinos', 'Treinos'], ['cardio', 'Cardio'], ['med', 'Medicamentos'], ['sup', 'Suplementos'], ['ciclos', 'Ciclos']];
 
-const TOPICOS = [['saude', 'Saúde'], ['agenda', 'Agenda'], ['mercado', 'Supermercado'], ['filmes', 'Filmes e séries'], ['musicas', 'Músicas']];
+// Ordem alfabética, com Outros sempre por último.
+const TOPICOS = [['agenda', 'Agenda'], ['entretenimento', 'Entretenimento'], ['estudo', 'Estudo'], ['financas', 'Finanças'],
+  ['noticias', 'Notícias'], ['saude', 'Saúde'], ['trabalho', 'Trabalho'], ['outros', 'Outros']];
 const PRONTOS = { saude: 'saude/hoje' };
 const visiveis = () => TOPICOS.filter(([k]) => !(db.ocultos || []).includes(k));
 const pendentes = () => tarefas(hoje()).filter(c => !feito(hoje(), c)).length;
 const saudacao = () => { const h = new Date().getHours(); return h >= 5 && h < 12 ? 'Bom dia' : h >= 12 && h < 18 ? 'Boa tarde' : 'Boa noite'; };
-const cabecalho = (titulo, abaixo = '', volta = true) => `<header class="cab">${volta ? '<button class="volta" data-ir="" aria-label="Voltar ao menu"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' : ''}<h1>${titulo}</h1>${abaixo}</header>`;
+const cabecalho = titulo => `<header class="cab"><button class="volta" data-ir="" aria-label="Voltar ao menu"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>${titulo}</h1></header>`;
+const dataHora = () => `${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })} · ${agora()}`;
 
 function telaInicio(aba) {
   const n = pendentes();
-  const nome = db.nome ? `<p>${saudacao()}, ${esc(db.nome)}</p>` : `<button class="nome" data-act="nome">${saudacao()}! Toque para pôr seu nome</button>`;
+  const topo = `<header class="cab inicio"><h1>${saudacao()}${db.nome ? `, ${esc(db.nome)}` : '!'}</h1><p id="relogio">${dataHora()}</p>
+    <button class="local" data-act="local">${icone('pino')}<span>${esc(db.local?.nome || 'Definir localização')}</span></button></header>`;
   const ts = visiveis();
   const grade = ts.map(([k, t]) => PRONTOS[k]
     ? `<button data-ir="${PRONTOS[k]}">${icone(k)}<b>${t}</b><span>${n ? `${n} para hoje` : 'Tudo em dia'}</span></button>`
-    : `<button disabled>${icone(k)}<b>${t}</b><span>Em breve</span></button>`).join('') + (ts.length % 2 ? '<div></div>' : '');
-  return `${cabecalho('Darleguia', nome, false)}<div class="corpo">
+    : `<button data-act="breve" data-nome="${t}">${icone(k)}<b>${t}</b><span>Em breve</span></button>`).join('') + (ts.length % 2 ? '<div></div>' : '');
+  return `${topo}<div class="corpo">
   <nav class="duo" aria-label="Página inicial"><button data-ir="" aria-current="${!aba}">Menu</button><button data-ir="hoje" aria-current="${!!aba}">Hoje</button></nav>
   ${aba ? abaHoje() : `<nav class="menu" aria-label="Tópicos">${grade}</nav>`}</div>`;
 }
@@ -224,6 +232,36 @@ const htmlHora = (h = '') => `<div class="horario item-hora"><input type="time" 
 function formNome() {
   abrir('Seu nome', campo('Como quer ser chamado', 'nome', db.nome, 'maxlength="30"'), f => { db.nome = val(f, 'nome'); });
 }
+/* ---------- localização ---------- */
+// db.local = { nome, auto, em }. As coordenadas não são guardadas; vão arredondadas
+// (cerca de 1 km) ao BigDataCloud, que devolve o nome da cidade.
+let buscando = false;
+async function localizar(pedido) {
+  if (buscando) return; buscando = true;
+  const antes = db.local;
+  try {
+    const { coords: c } = await new Promise((ok, erro) => navigator.geolocation.getCurrentPosition(ok, erro, { timeout: 15000, maximumAge: 6e5 }));
+    const resp = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${c.latitude.toFixed(2)}&longitude=${c.longitude.toFixed(2)}&localityLanguage=pt`);
+    if (!resp.ok) throw new Error('resposta ' + resp.status);
+    const d = await resp.json(), cidade = d.city || d.locality;
+    if (!cidade) throw new Error('sem cidade');
+    if (db.local !== antes) return; // mudou à mão enquanto buscava
+    const uf = /^BR-(..)$/.exec(d.principalSubdivisionCode || '')?.[1];
+    db.local = { nome: cidade + (uf ? `, ${uf}` : ''), auto: true, em: Date.now() };
+    salvar(); if (!folha.open) desenhar();
+  } catch (e) {
+    if (pedido) avisar(e.code === 1 ? 'Localização não permitida. Você pode digitar a cidade.' : 'Não consegui achar a cidade. Confira a internet ou digite a cidade.');
+  } finally { buscando = false; }
+}
+function localAuto() {
+  if (db.local?.auto && navigator.onLine && Date.now() - db.local.em > 36e5) localizar(false);
+}
+function formLocal() {
+  abrir('Localização', `<button type="button" class="botao claro" data-act="achar-local" style="margin:0 0 8px">Usar minha localização</button>
+    <p class="dica" style="margin:0 0 20px">Precisa de internet. Sua posição aproximada é enviada ao serviço BigDataCloud só para descobrir a cidade. Sem internet, o app mostra a última cidade encontrada.</p>
+    ${campo('Ou digite a cidade', 'cidade', db.local?.nome, 'maxlength="40"')}`,
+  f => { const n = val(f, 'cidade'); if (n !== (db.local?.nome || '')) db.local = n ? { nome: n, auto: false, em: 0 } : null; });
+}
 function escolherNovo() {
   folha.innerHTML = `<form><div class="folha-topo"><h2 id="folha-titulo">Adicionar</h2><button type="button" class="link" data-act="fechar">Cancelar</button></div>
     <div class="lista">${[['item', 'Medicamento', 'med'], ['item', 'Suplemento', 'sup'], ['treino', 'Treino'], ['cardio', 'Cardio'], ['ciclo', 'Ciclo']]
@@ -334,6 +372,9 @@ const ACOES = {
   ciclo: b => formCiclo(achar('ciclos', b.dataset.id)),
   nome: formNome,
   novo: escolherNovo,
+  local: formLocal,
+  'achar-local': () => { folha.close(); avisar('Procurando sua cidade…'); localizar(true); },
+  breve: b => avisar(`${b.dataset.nome} ainda não está pronto. Vamos criar em breve.`),
   fechar: () => folha.close(),
   apagar: () => { if (aoApagar() === false) return; salvar(); folha.close(); desenhar(); },
   'mais-ex': () => { $('#exs').insertAdjacentHTML('beforeend', htmlEx()); $('#exs .item:last-child input').focus(); },
@@ -366,11 +407,14 @@ addEventListener('hashchange', () => { diaSel = hoje(); desenhar(); scrollTo(0, 
 function atualizar() {
   if (diaVisto !== hoje()) { diaVisto = diaSel = hoje(); }
   if (!folha.open) desenhar();
+  localAuto();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) atualizar(); });
 setInterval(() => { if (!document.hidden) atualizar(); }, 60000);
+setInterval(() => { const r = $('#relogio'), t = dataHora(); if (r && r.textContent !== t) r.textContent = t; }, 1000);
 
 desenhar();
+localAuto();
 navigator.storage?.persist?.();
 if ('serviceWorker' in navigator) {
   // Quando chega uma versão nova, recarrega sozinho (menos com um formulário aberto).
