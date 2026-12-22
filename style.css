@@ -418,3 +418,10 @@ dialog .gr input{width:58px;min-height:44px;margin:0;padding:6px;text-align:cent
 .passos li{margin-bottom:8px}
 .passos a{color:var(--destaque);font-weight:600}
 .botao:disabled{opacity:.6}
+/* peso e medidas */
+.ultimos h3{margin:0;padding:14px 16px 2px;font-size:14px;color:var(--suave)}
+.ultimos dl+h3{border-top:1px solid var(--linha)}
+details{margin-bottom:16px}
+summary{min-height:44px;font-weight:700;display:list-item;padding:10px 0;cursor:pointer}
+.calculados{background:var(--papel);border-radius:18px;padding:14px 8px}
+.ultimos dd{white-space:nowrap;flex:none}
