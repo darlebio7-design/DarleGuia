@@ -1,0 +1,33 @@
+# Monta uma edição de 5 notícias a cada 12 horas e guarda no ramo "noticias", que o app lê.
+name: Notícias
+on:
+  schedule:
+    - cron: '13 9,21 * * *' # 6h13 e 18h13 em Brasília
+  workflow_dispatch:
+  push: # refaz a edição quando o robô é alterado
+    branches: [main]
+    paths: ['.github/**']
+permissions:
+  contents: write
+concurrency: noticias
+jobs:
+  edicao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trazer as edições anteriores
+        run: |
+          mkdir -p saida
+          if git fetch --depth=1 origin noticias; then git show FETCH_HEAD:noticias.json > saida/noticias.json; fi
+      - name: Montar a edição
+        run: python3 .github/noticias/atualizar.py saida/noticias.json
+      - name: Publicar no ramo noticias
+        run: |
+          cd saida
+          git init -q -b noticias
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add noticias.json
+          git commit -qm "Notícias de $(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M')"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" noticias

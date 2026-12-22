@@ -1,0 +1,201 @@
+"""Escolhe 5 notícias recentes, de assuntos diferentes, nos canais RSS dos sites, e acrescenta uma edição ao arquivo.
+Guarda só título, resumo curto, imagem e link; a matéria é lida no site de origem."""
+import concurrent.futures as cf
+import datetime as dt
+import email.utils
+import html
+import json
+import re
+import sys
+import unicodedata
+import urllib.request
+import xml.etree.ElementTree as ET
+
+ASSUNTOS = ['ciencia', 'academico', 'saude', 'concursos', 'educacao', 'jogos']
+POR_EDICAO, GUARDAR = 5, 14
+FONTES = [  # assunto, nome do site, canal
+    ('ciencia', 'Agência Brasil', 'https://agenciabrasil.ebc.com.br/rss/pesquisa-e-inovacao/feed.xml'),
+    ('ciencia', 'Agência FAPESP', 'https://agencia.fapesp.br/rss/'),
+    ('ciencia', 'Folha de S.Paulo', 'https://feeds.folha.uol.com.br/ciencia/rss091.xml'),
+    ('ciencia', 'G1', 'https://g1.globo.com/rss/g1/ciencia/'),
+    ('ciencia', 'Jornal da USP', 'https://jornal.usp.br/ciencias/feed/'),
+    ('ciencia', 'Superinteressante', 'https://super.abril.com.br/feed/'),
+    ('ciencia', 'Galileu', 'https://revistagalileu.globo.com/rss/galileu/'),
+    ('academico', 'Pesquisa FAPESP', 'https://revistapesquisa.fapesp.br/feed/'),
+    ('academico', 'Jornal da USP', 'https://jornal.usp.br/universidade/feed/'),
+    ('academico', 'UFMG', 'https://ufmg.br/comunicacao/noticias/rss'),
+    ('academico', 'The Conversation', 'https://theconversation.com/br/articles.atom'),
+    ('academico', 'Jornal da Unesp', 'https://jornal.unesp.br/feed/'),
+    ('saude', 'Agência Brasil', 'https://agenciabrasil.ebc.com.br/rss/saude/feed.xml'),
+    ('saude', 'G1', 'https://g1.globo.com/rss/g1/saude/'),
+    ('saude', 'Folha de S.Paulo', 'https://feeds.folha.uol.com.br/equilibrioesaude/rss091.xml'),
+    ('saude', 'Agência Fiocruz', 'https://agencia.fiocruz.br/rss.xml'),
+    ('saude', 'Veja Saúde', 'https://saude.abril.com.br/feed/'),
+    ('concursos', 'G1', 'https://g1.globo.com/rss/g1/concursos-e-emprego/'),
+    ('concursos', 'Gran Concursos', 'https://blog.grancursosonline.com.br/feed/'),
+    ('concursos', 'Direção Concursos', 'https://www.direcaoconcursos.com.br/feed'),
+    ('concursos', 'Estratégia Concursos', 'https://www.estrategiaconcursos.com.br/blog/feed/'),
+    ('concursos', 'Concursos no Brasil', 'https://concursosnobrasil.com/feed/'),
+    ('concursos', 'JC Concursos', 'https://jcconcursos.com.br/rss'),
+    ('educacao', 'Agência Brasil', 'https://agenciabrasil.ebc.com.br/rss/educacao/feed.xml'),
+    ('educacao', 'G1', 'https://g1.globo.com/rss/g1/educacao/'),
+    ('educacao', 'Folha de S.Paulo', 'https://feeds.folha.uol.com.br/educacao/rss091.xml'),
+    ('educacao', 'Porvir', 'https://porvir.org/feed/'),
+    ('educacao', 'Nova Escola', 'https://novaescola.org.br/rss'),
+    ('jogos', 'IGN Brasil', 'https://br.ign.com/feed.xml'),
+    ('jogos', 'G1', 'https://g1.globo.com/rss/g1/pop-arte/games/'),
+    ('jogos', 'Adrenaline', 'https://www.adrenaline.com.br/games/feed/'),
+    ('jogos', 'MeuPlayStation', 'https://meups.com.br/feed/'),
+    ('jogos', 'Nintendo Blast', 'https://www.nintendoblast.com.br/feeds/posts/default?alt=rss'),
+    ('jogos', 'Canaltech', 'https://canaltech.com.br/rss/games/'),
+]
+# Horas aceitas desde a publicação: o que passa da primeira só entra se faltar notícia.
+IDADES = (24, 72, 168)
+FORA = re.compile(r'promoc|descont|oferta|cupom|\bpor r\$|barat|black friday|mega-?sena|lotofacil|quina\b|loteria|horoscopo|sorteio|bolao|aulao|curso gratis|e-?book|apostila|assinatura|patrocinad|publi(editorial|cidade)|ao vivo|onde assistir|podcast|quiz\b')
+PRECISA = {'concursos': re.compile(r'concurso|edital|seletiv|vagas|\bcnu\b|servidor|banca|inscric')}
+
+
+def sem_acento(s):
+    return ''.join(c for c in unicodedata.normalize('NFD', s.lower()) if not unicodedata.combining(c))
+
+
+def texto(s, limite):
+    s = html.unescape(html.unescape(re.sub(r'(?s)<(script|style).*?</\1>|<[^>]+>', ' ', html.unescape(s or ''))))
+    s = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', s)).strip()
+    s = re.sub(r'\s*(O post .* apareceu primeiro|The post .* appeared first|\[…\]|\[\.\.\.\]|Leia mais).*$', '', s).strip()
+    if len(s) <= limite:
+        return s
+    return s[:limite].rsplit(' ', 1)[0].rstrip(' ,;:.-–') + '…'
+
+
+def quando(s):
+    s = (s or '').strip()
+    try:
+        d = email.utils.parsedate_to_datetime(s)
+    except (TypeError, ValueError):
+        try:
+            d = dt.datetime.fromisoformat(s.replace('Z', '+00:00'))
+        except ValueError:
+            return None
+    return (d if d.tzinfo else d.replace(tzinfo=dt.timezone(dt.timedelta(hours=-3)))).astimezone(dt.timezone.utc)
+
+
+def nome(e):
+    return e.tag.rsplit('}', 1)[-1].lower() if isinstance(e.tag, str) else ''
+
+
+def imagem(item, bruto):
+    for e in item.iter():
+        u = (e.get('url') or e.get('href') or '').strip()
+        tipo, n = e.get('type') or '', nome(e)
+        if u and (n == 'thumbnail' or (n in ('content', 'enclosure', 'link') and (tipo.startswith('image') or e.get('medium') == 'image' or re.search(r'\.(jpe?g|png|webp)(\?|$)', u, re.I)))):
+            return u
+        if n in ('imagem-destaque', 'image') and (e.text or '').strip().startswith('http'):
+            return e.text.strip()
+    for m in re.finditer(r'<img[^>]+?src=["\']([^"\']+)', html.unescape(bruto), re.I):
+        if not re.search(r'pixel|counter|feedburner|gravatar|logo|\.gif|1x1', m[1], re.I):
+            return m[1]
+    return ''
+
+
+def seguro(u):
+    u = html.unescape((u or '').strip())
+    u = 'https://' + u[7:] if u.startswith('http://') else u
+    return u if re.match(r'https://[^\s"\'<>]+$', u) and len(u) < 900 else ''
+
+
+def ler(fonte):
+    assunto, site, canal = fonte
+    try:
+        r = urllib.request.Request(canal, headers={'User-Agent': 'Mozilla/5.0 (compatible; LeitorRSS/1.0)', 'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*'})
+        with urllib.request.urlopen(r, timeout=25) as f:
+            dados = f.read(6_000_000)
+        raiz = ET.fromstring(dados.lstrip())
+    except Exception as e:  # um site fora do ar não pode derrubar a edição
+        return fonte, [], f'{type(e).__name__}: {str(e)[:90]}'
+    saida = []
+    for item in [e for e in raiz.iter() if nome(e) in ('item', 'entry')][:40]:
+        c = {}
+        for e in item:
+            c.setdefault(nome(e), e)
+        t = lambda k: (c[k].text or '') if k in c else ''
+        links = [e for e in item if nome(e) == 'link']
+        link = t('link').strip() or next((e.get('href') for e in links if e.get('rel') in (None, 'alternate')), '') or ''
+        corpo = t('encoded') or t('description') or t('summary') or t('content')
+        data = quando(t('pubdate') or t('published') or t('updated') or t('date'))
+        titulo, link = texto(t('title'), 180), seguro(link)
+        if titulo and link and data:
+            saida.append({'assunto': assunto, 'fonte': site, 'titulo': titulo, 'resumo': texto(t('description') or t('summary') or corpo, 170),
+                          'link': link, 'imagem': seguro(imagem(item, corpo + t('description'))), 'data': data})
+    return fonte, saida, 'ok'
+
+
+def palavras(t):
+    return {p for p in re.findall(r'\w{4,}', sem_acento(t))}
+
+
+def parecida(a, b):
+    x, y = palavras(a), palavras(b)
+    return bool(x and y) and len(x & y) / min(len(x), len(y)) >= .6
+
+
+def escolher(todas, edicoes, agora):
+    usadas = [n for e in edicoes for n in e['noticias']]
+    links, titulos = {n['link'] for n in usadas}, [n['titulo'] for n in usadas]
+    ultimas = [n['fonte'] for n in usadas[:POR_EDICAO]]
+    livres = []
+    for n in todas:
+        chave = sem_acento(n['titulo'])
+        horas = (agora - n['data']).total_seconds() / 3600
+        if n['link'] in links or FORA.search(chave) or horas < -2 or horas > IDADES[-1] or any(parecida(n['titulo'], t) for t in titulos):
+            continue
+        if n['assunto'] in PRECISA and not PRECISA[n['assunto']].search(chave):
+            continue
+        livres.append({**n, 'horas': max(0, horas)})
+    # A cada edição, um dos seis assuntos descansa, em rodízio.
+    folga = (ASSUNTOS.index(edicoes[0]['folga']) + 1) % 6 if edicoes and edicoes[0].get('folga') in ASSUNTOS else 0
+    ordem = [a for i, a in enumerate(ASSUNTOS) if i != folga]
+    dentro = []
+
+    def nota(n):
+        faixa = next(i for i, h in enumerate(IDADES) if n['horas'] <= h)
+        return (faixa, sum(d['fonte'] == n['fonte'] for d in dentro), not n['imagem'], ultimas.count(n['fonte']), n['horas'])
+
+    for assunto in ordem + [ASSUNTOS[folga]] + ordem:
+        if len(dentro) == POR_EDICAO:
+            break
+        c = [n for n in livres if n['assunto'] == assunto and not any(n['link'] == d['link'] or parecida(n['titulo'], d['titulo']) for d in dentro)]
+        if c:
+            dentro.append(min(c, key=nota))
+    return dentro, ASSUNTOS[folga]
+
+
+def main(arquivo):
+    agora = dt.datetime.now(dt.timezone.utc)
+    try:
+        with open(arquivo, encoding='utf-8') as f:
+            edicoes = json.load(f)['edicoes']
+    except (OSError, ValueError, KeyError):
+        edicoes = []
+    with cf.ThreadPoolExecutor(12) as ex:
+        lidas = list(ex.map(ler, FONTES))
+    todas = []
+    for (assunto, site, _), itens, estado in lidas:
+        novas = sum((agora - n['data']).total_seconds() < 72 * 3600 for n in itens)
+        print(f'{assunto:10} {site:22} itens {len(itens):3} em 72h {novas:3} com imagem {sum(bool(n["imagem"]) for n in itens):3} {estado}')
+        todas += itens
+    noticias, folga = escolher(todas, edicoes, agora)
+    if len(noticias) < POR_EDICAO:
+        print(f'::warning::só {len(noticias)} notícias encontradas')
+    if not noticias:
+        sys.exit('Nenhuma notícia: mantida a edição anterior.')
+    iso = lambda d: d.strftime('%Y-%m-%dT%H:%M:%SZ')
+    nova = {'quando': iso(agora), 'folga': folga, 'noticias': [{**{k: n[k] for k in ('assunto', 'fonte', 'titulo', 'resumo', 'link', 'imagem')}, 'data': iso(n['data'])} for n in noticias]}
+    for n in nova['noticias']:
+        print(f"-> [{n['assunto']}] {n['titulo']} ({n['fonte']}, {n['data']}) {'com' if n['imagem'] else 'SEM'} imagem | {n['resumo']}")
+    with open(arquivo, 'w', encoding='utf-8') as f:
+        json.dump({'edicoes': [nova, *edicoes][:GUARDAR]}, f, ensure_ascii=False, indent=1)
+
+
+if __name__ == '__main__':
+    main(sys.argv[1])
