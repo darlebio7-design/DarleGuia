@@ -150,3 +150,4 @@ label.linha{margin:0;font-size:16px}
 .tipos :focus-visible+span{outline:3px solid var(--destaque);outline-offset:2px}
 .dupla input{min-width:0}
 .cal-grade [aria-pressed=true]:is(.p-tem,.p-prio,.p-ok) i{background:#fff;width:5px;height:5px;margin:-9px 0 4px}
+.destaques .lista{border:2px solid var(--marca)}

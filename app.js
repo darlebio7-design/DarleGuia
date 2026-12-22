@@ -103,7 +103,7 @@ function telaInicio(aba) {
     : `<button data-act="breve" data-nome="${t}">${icone(k)}<b>${t}</b><span>Em breve</span></button>`).join('') + (ts.length % 2 ? '<div></div>' : '');
   return `${topo}<div class="corpo">
   <nav class="duo" aria-label="Página inicial"><button data-ir="" aria-current="${!aba}">Menu</button><button data-ir="hoje" aria-current="${!!aba}">Hoje</button></nav>
-  ${aba ? abaHoje() : `<nav class="menu" aria-label="Tópicos">${grade}</nav>`}</div>`;
+  ${aba ? prioritarios() + abaHoje() : `<nav class="menu" aria-label="Tópicos">${grade}</nav>`}</div>`;
 }
 
 function telaSaude(aba) {
@@ -191,10 +191,17 @@ const iconeTopico = k => icone(TOPICOS.some(t => t[0] === k) ? k : 'outros');
 const porOrdem = (a, b) => (b.prioridade ? 1 : 0) - (a.prioridade ? 1 : 0) || (a.data + a.hora).localeCompare(b.data + b.hora);
 
 function linhaCompromisso(c, comData) {
-  const data = comData && `${SEM[deIso(c.data).getDay()]}, ${curta(c.data)}`;
+  const atrasado = c.data < hoje() && !c.feito;
+  const data = comData && (c.data === hoje() ? 'hoje' : `${SEM[deIso(c.data).getDay()]}, ${curta(c.data)}`);
   return `<div class="linha comp ${c.feito ? 'feito' : ''}"><button class="abre" data-act="compromisso" data-id="${esc(c.id)}">${iconeTopico(c.tipo)}
-    <span class="txt"><b>${esc(c.nome)}</b><small>${esc(juntar(data, c.hora || 'dia todo', nomeTopico(c.tipo)))}</small>${c.prioridade ? `<small class="prio">${icone('bandeira')}Prioritário</small>` : ''}</span></button>
+    <span class="txt"><b>${esc(c.nome)}</b><small>${esc(juntar(data, c.hora || 'dia todo', nomeTopico(c.tipo)))}</small>${c.prioridade ? `<small class="prio">${icone('bandeira')}Prioritário${atrasado ? ', atrasado' : ''}</small>` : ''}</span></button>
     <button class="checa" data-act="concluir" data-id="${esc(c.id)}" aria-pressed="${!!c.feito}" aria-label="Marcar ${esc(c.nome)} como feito"><span class="marca">${icone('ok')}</span></button></div>`;
+}
+// Na página inicial: prioritários de hoje em diante e os atrasados ainda não feitos.
+function prioritarios() {
+  const h = hoje(), l = db.compromissos.filter(c => c.prioridade && (c.data >= h || !c.feito)).sort(porOrdem);
+  return `<section class="destaques"><div class="titulo"><h2>Prioritários</h2><button class="link" data-ir="agenda">Ver agenda</button></div>
+    ${l.length ? `<div class="lista">${l.map(c => linhaCompromisso(c, true)).join('')}</div>` : '<p class="vazio">Nenhum compromisso prioritário.</p>'}</section>`;
 }
 function calendario() {
   const pri = deIso(mesVisto + '-01'), mes = pri.getMonth(), ini = somar(pri, -pri.getDay());
