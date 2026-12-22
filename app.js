@@ -5,7 +5,7 @@ const VAZIO = { versao: 1, treinos: [], cardios: [], itens: [], ciclos: [], feit
 
 function valido(d) {
   return d && typeof d === 'object' && ['treinos', 'cardios', 'itens', 'ciclos'].every(k => Array.isArray(d[k])) &&
-    d.feitos && typeof d.feitos === 'object' &&
+    d.feitos && typeof d.feitos === 'object' && (d.ocultos === undefined || Array.isArray(d.ocultos)) &&
     d.treinos.every(t => Array.isArray(t.dias) && Array.isArray(t.exercicios)) &&
     d.itens.every(i => Array.isArray(i.dias) && Array.isArray(i.horarios));
 }
@@ -75,28 +75,29 @@ const tarefas = dia => [...doses(dia).map(d => d.chave), ...treinosDo(dia).flatM
 let diaSel = hoje(), diaVisto = hoje();
 const ABAS = [['hoje', 'Hoje'], ['treinos', 'Treinos'], ['cardio', 'Cardio'], ['med', 'Medicamentos'], ['sup', 'Suplementos'], ['ciclos', 'Ciclos']];
 
-function telaInicio() {
-  const d = hoje(), ds = doses(d), falta = ds.filter(x => !feito(d, x.chave)), ts = treinosDo(d);
-  const linhas = [];
-  if (ts.length) linhas.push(`Treino: ${ts.map(t => t.nome).join(', ')}`);
-  if (falta.length) linhas.push(`${falta[0].h < agora() ? 'Pendente' : 'Próximo'}: ${falta[0].i.nome}, ${falta[0].h}`);
-  else if (ds.length) linhas.push('Todas as doses de hoje tomadas');
-  if (!linhas.length) linhas.push('Treinos, cardio, medicamentos, suplementos e ciclos');
-  const breve = (id, nome, cor) => `<button class="bloco" style="--c:${cor}" disabled>${icone(id)}<div><b>${nome}</b><span>Em breve</span></div></button>`;
-  const data = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
-  return `<header class="topo"><div><h1>Darleguia</h1><p class="sub">${data}</p></div>
-    <button class="link" data-ir="ajustes">Backup</button></header>
-  <nav class="menu" aria-label="Menu">
-    <button class="bloco grande" style="--c:#00795c" data-ir="saude/hoje">${icone('saude')}<div><b>Saúde</b>${linhas.map(l => `<span style="display:block">${esc(l)}</span>`).join('')}</div></button>
-    ${breve('agenda', 'Agenda', '#3373e0')}${breve('mercado', 'Supermercado', '#d9720b')}${breve('filmes', 'Filmes e séries', '#8a5be0')}${breve('musicas', 'Músicas', '#d6458a')}
-  </nav>`;
+const TOPICOS = [['saude', 'Saúde'], ['agenda', 'Agenda'], ['mercado', 'Supermercado'], ['filmes', 'Filmes e séries'], ['musicas', 'Músicas']];
+const PRONTOS = { saude: 'saude/hoje' };
+const visiveis = () => TOPICOS.filter(([k]) => !(db.ocultos || []).includes(k));
+const pendentes = () => tarefas(hoje()).filter(c => !feito(hoje(), c)).length;
+const saudacao = () => { const h = new Date().getHours(); return h >= 5 && h < 12 ? 'Bom dia' : h >= 12 && h < 18 ? 'Boa tarde' : 'Boa noite'; };
+const cabecalho = (titulo, abaixo = '', volta = true) => `<header class="cab">${volta ? '<button class="volta" data-ir="" aria-label="Voltar ao menu"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' : ''}<h1>${titulo}</h1>${abaixo}</header>`;
+
+function telaInicio(aba) {
+  const n = pendentes();
+  const nome = db.nome ? `<p>${saudacao()}, ${esc(db.nome)}</p>` : `<button class="nome" data-act="nome">${saudacao()}! Toque para pôr seu nome</button>`;
+  const ts = visiveis();
+  const grade = ts.map(([k, t]) => PRONTOS[k]
+    ? `<button data-ir="${PRONTOS[k]}">${icone(k)}<b>${t}</b><span>${n ? `${n} para hoje` : 'Tudo em dia'}</span></button>`
+    : `<button disabled>${icone(k)}<b>${t}</b><span>Em breve</span></button>`).join('') + (ts.length % 2 ? '<div></div>' : '');
+  return `${cabecalho('Darleguia', nome, false)}<div class="corpo">
+  <nav class="duo" aria-label="Página inicial"><button data-ir="" aria-current="${!aba}">Menu</button><button data-ir="hoje" aria-current="${!!aba}">Hoje</button></nav>
+  ${aba ? abaHoje() : `<nav class="menu" aria-label="Tópicos">${grade}</nav>`}</div>`;
 }
 
 function telaSaude(aba) {
   const corpo = { hoje: abaHoje, treinos: abaTreinos, cardio: abaCardio, med: () => abaItens('med'), sup: () => abaItens('sup'), ciclos: abaCiclos }[aba];
-  return `<button class="link" data-ir="">‹ Menu</button>
-  <h1 style="margin-bottom:16px">Saúde</h1>
-  <nav class="abas" aria-label="Seções de saúde">${ABAS.map(([k, n]) => `<button data-ir="saude/${k}" aria-current="${k === aba}">${n}</button>`).join('')}</nav>${corpo()}`;
+  return `${cabecalho('Saúde')}<div class="corpo">
+  <nav class="abas" aria-label="Seções de saúde">${ABAS.map(([k, n]) => `<button data-ir="saude/${k}" aria-current="${k === aba}">${n}</button>`).join('')}</nav>${corpo()}</div>`;
 }
 
 const marcar = (dia, chave, nome, sub, antes = '') =>
@@ -171,15 +172,20 @@ function abaCiclos() {
 }
 
 function telaAjustes() {
-  return `<button class="link" data-ir="">‹ Menu</button><h1 style="margin-bottom:16px">Backup</h1>
-  <p>Tudo o que você anota fica só neste aparelho. Apagar o app apaga os dados, então salve uma cópia de vez em quando no app Arquivos ou no iCloud.</p>
+  return `${cabecalho('Ajustes')}<div class="corpo">
+  <section><h2>Seu nome</h2><div class="lista"><button class="linha" data-act="nome"><span class="txt"><b>${esc(db.nome || 'Colocar nome')}</b><small>Aparece na saudação da página inicial</small></span></button></div></section>
+  <section><h2>Tópicos do menu</h2><div class="lista">${TOPICOS.map(([k, t]) => `<label class="linha chave"><span class="txt">${t}</span><input type="checkbox" data-topico="${k}" ${(db.ocultos || []).includes(k) ? '' : 'checked'}></label>`).join('')}</div></section>
+  <section><h2>Backup</h2><p class="dica">Tudo o que você anota fica só neste aparelho. Apagar o app apaga os dados, então salve uma cópia de vez em quando no app Arquivos ou no iCloud.</p>
   <button class="botao" data-act="exportar">Salvar uma cópia</button>
-  <button class="botao claro" data-act="importar">Restaurar uma cópia</button>`;
+  <button class="botao claro" data-act="importar">Restaurar uma cópia</button></section></div>`;
 }
 
 function desenhar() {
   const [tela, aba] = location.hash.slice(1).split('/');
-  $('#app').innerHTML = tela === 'saude' ? telaSaude(ABAS.some(a => a[0] === aba) ? aba : 'hoje') : tela === 'ajustes' ? telaAjustes() : telaInicio();
+  $('#app').innerHTML = tela === 'saude' ? telaSaude(ABAS.some(a => a[0] === aba) ? aba : 'hoje') : tela === 'ajustes' ? telaAjustes() : telaInicio(tela === 'hoje');
+  const n = pendentes();
+  $('#conta').textContent = n || '';
+  $('#sino').setAttribute('aria-label', n ? `${n} pendentes hoje` : 'Nada pendente hoje');
   const abas = $('.abas'), atual = $('.abas [aria-current=true]');
   if (atual) abas.scrollLeft = atual.offsetLeft - (abas.clientWidth - atual.offsetWidth) / 2;
 }
@@ -191,7 +197,8 @@ function abrir(titulo, campos, salvarFn, apagarFn) {
   aoSalvar = salvarFn; aoApagar = apagarFn;
   folha.innerHTML = `<form method="dialog"><div class="folha-topo"><h2 id="folha-titulo">${titulo}</h2><button type="button" class="link" data-act="fechar">Cancelar</button></div>
     ${campos}<button class="botao">Salvar</button>${apagarFn ? '<button type="button" class="botao apagar" data-act="apagar">Apagar</button>' : ''}</form>`;
-  folha.showModal(); folha.scrollTop = 0;
+  if (!folha.open) folha.showModal();
+  folha.scrollTop = 0;
 }
 const campo = (rot, nome, val = '', attrs = '') => `<label>${rot}<input name="${nome}" value="${esc(val)}" autocomplete="off" ${attrs}></label>`;
 const obs = v => `<label>Observações<textarea name="obs">${esc(v)}</textarea></label>`;
@@ -214,6 +221,15 @@ const htmlEx = (e = {}) => `<div class="item" data-id="${esc(e.id || novoId())}"
   <button type="button" class="tirar" data-act="tirar">Remover exercício</button></div>`;
 const htmlHora = (h = '') => `<div class="horario item-hora"><input type="time" name="hora" value="${esc(h)}" aria-label="Horário" required><button type="button" class="tirar" data-act="tirar-hora">Remover</button></div>`;
 
+function formNome() {
+  abrir('Seu nome', campo('Como quer ser chamado', 'nome', db.nome, 'maxlength="30"'), f => { db.nome = val(f, 'nome'); });
+}
+function escolherNovo() {
+  folha.innerHTML = `<form><div class="folha-topo"><h2 id="folha-titulo">Adicionar</h2><button type="button" class="link" data-act="fechar">Cancelar</button></div>
+    <div class="lista">${[['item', 'Medicamento', 'med'], ['item', 'Suplemento', 'sup'], ['treino', 'Treino'], ['cardio', 'Cardio'], ['ciclo', 'Ciclo']]
+    .map(([a, n, t]) => `<button type="button" class="linha" data-act="${a}" ${t ? `data-tipo="${t}"` : ''}><b>${n}</b></button>`).join('')}</div></form>`;
+  folha.showModal();
+}
 function formTreino(t) {
   abrir(t ? 'Editar treino' : 'Novo treino', `${campo('Nome', 'nome', t?.nome, 'required placeholder="Ex.: Treino A, peito e tríceps"')}${semana(t?.dias || [])}
     <div class="campo">Exercícios</div><div id="exs">${(t?.exercicios.length ? t.exercicios : [{}]).map(htmlEx).join('')}</div>
@@ -316,6 +332,8 @@ const ACOES = {
   cardio: b => formCardio(achar('cardios', b.dataset.id)),
   item: b => formItem(achar('itens', b.dataset.id), b.dataset.tipo),
   ciclo: b => formCiclo(achar('ciclos', b.dataset.id)),
+  nome: formNome,
+  novo: escolherNovo,
   fechar: () => folha.close(),
   apagar: () => { if (aoApagar() === false) return; salvar(); folha.close(); desenhar(); },
   'mais-ex': () => { $('#exs').insertAdjacentHTML('beforeend', htmlEx()); $('#exs .item:last-child input').focus(); },
@@ -334,6 +352,11 @@ document.addEventListener('click', e => {
   if (b.dataset.ir !== undefined) { location.hash = b.dataset.ir; return; }
   ACOES[b.dataset.act](b);
 });
+document.addEventListener('change', e => {
+  const k = e.target.dataset.topico; if (!k) return;
+  const o = new Set(db.ocultos || []); e.target.checked ? o.delete(k) : o.add(k);
+  db.ocultos = [...o]; salvar();
+});
 folha.addEventListener('submit', e => {
   e.preventDefault();
   if (aoSalvar(e.target) === false) return;
@@ -349,4 +372,9 @@ setInterval(() => { if (!document.hidden) atualizar(); }, 60000);
 
 desenhar();
 navigator.storage?.persist?.();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator) {
+  // Quando chega uma versão nova, recarrega sozinho (menos com um formulário aberto).
+  const tinha = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && !folha.open) location.reload(); });
+  navigator.serviceWorker.register('sw.js');
+}
