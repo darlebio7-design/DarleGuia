@@ -3,7 +3,8 @@
 - **Desenhos dos exercícios** (`exercicios/`): [Everkinetic](https://github.com/everkinetic/data) e
   [Workout Guide, de Bryl Lim](https://github.com/bryllim/workout-guide), sob
   [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Alterações: duas posições reunidas em um
-  arquivo, fundo transparente, tamanho, contraste e compressão. Os arquivos desta pasta continuam sob CC BY-SA 4.0.
+  arquivo, fundo transparente, tamanho, contraste e compressão;
+  nos desenhos de caminhada e corrida, a esteira foi retirada. Os arquivos desta pasta continuam sob CC BY-SA 4.0.
 - **Mapa muscular** (`musculos.js`): [Open Muscle Map](https://github.com/PerspicaciousGuy/Open-Muscle-Map).
   Alterações: caminhos simplificados e cores próprias. Licença MIT:
 

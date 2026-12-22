@@ -188,10 +188,11 @@ function telaSaude(aba, id, id2) {
   if (aba === 'evolucao') return telaEvolucao(id);
   if (aba === 'treino' && db.treinos.some(t => t.id === id)) return telaTreino(id);
   if (aba === 'treino') aba = 'treinos';
+  if (aba === 'cardio') return CARDIOS[id] ? telaCardio(id) : telaCardios(id === 'registro');
   if (aba === 'treinos') return telaTreinos(id === 'registro');
   const sub = SAUDE.find(x => x[0] === aba);
   if (sub) {
-    const corpo = { cardio: abaCardio, med: () => abaItens('med'), ciclos: abaCiclos, sup: () => abaItens('sup'), calorias: abaCalorias, medidas: abaMedidas }[aba];
+    const corpo = { med: () => abaItens('med'), ciclos: abaCiclos, sup: () => abaItens('sup'), calorias: abaCalorias, medidas: abaMedidas }[aba];
     return `${cabecalho(sub[1], 'saude')}<div class="corpo">${corpo()}</div>`;
   }
   return `<header class="cab capa"><button class="volta" data-ir="" aria-label="Voltar ao menu"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Saúde</h1>${ATLETA}</header>
@@ -376,15 +377,40 @@ function telaRegistro(s) {
     <button class="botao claro" data-act="sessao" data-id="${esc(s.id)}">Editar ou apagar registro</button></div>`;
 }
 
-const linhaCardio = c => linha('cardio', c.id, c.tipo, juntar(curta(c.data), `${c.min} min`, c.km && `${String(c.km).replace('.', ',')} km`, c.obs));
-function abaCardio() {
-  const lista = [...db.cardios].sort((a, b) => b.data.localeCompare(a.data));
-  const ini = iso(somar(new Date(), -6)), sete = lista.filter(c => c.data >= ini && c.data <= hoje());
-  const min = sete.reduce((s, c) => s + Number(c.min), 0);
-  return `<section>${metaDoCardio(hoje())}<button class="botao" data-act="cardio">Registrar cardio</button>
-    <button class="botao claro" data-act="meta-cardio">${db.metaCardio?.min ? 'Alterar meta diária' : 'Definir meta diária'}</button></section>
-  <section>${lista.length ? `<h2>${min} min nos últimos 7 dias</h2><div class="lista">${lista.map(linhaCardio).join('')}</div>`
-    : '<p class="vazio">Registre caminhada, corrida, bike ou o que fizer. O total da semana aparece aqui.</p>'}</section>`;
+/* ---------- cardio ---------- */
+const CARDIOS = { esteira: 'Esteira', bicicleta: 'Bicicleta', escada: 'Escada', step: 'Step', caminhada: 'Caminhada', corrida: 'Corrida' };
+const chaveCardio = c => Object.keys(CARDIOS).find(k => k === semAcento(c.tipo));
+const miniCardio = k => `<span class="mini" style="background-image:url(exercicios/cardio-${k}.webp)"></span>`;
+const quandoCardio = c => juntar(`${SEM[deIso(c.data).getDay()]}, ${curta(c.data)}`, c.hora);
+const cardiosDe = k => db.cardios.filter(c => !k || chaveCardio(c) === k).sort((a, b) => (b.data + (b.hora || '')).localeCompare(a.data + (a.hora || '')));
+const linhaCardio = c => linha('cardio', c.id, c.tipo, juntar(`${c.min} min`, quandoCardio(c), c.km && `${num(c.km)} km`, c.obs));
+const minSemana = l => { const ini = iso(somar(new Date(), -6)); return l.filter(c => c.data >= ini && c.data <= hoje()).reduce((t, c) => t + Number(c.min), 0); };
+
+function telaCardios(registro) {
+  return `${cabecalho('Cardio', 'saude')}<div class="corpo">${seletor([['saude/cardio', 'Opções'], ['saude/cardio/registro', 'Registro']], 'data-ir', registro ? 'saude/cardio/registro' : 'saude/cardio', 'Cardio')}${registro ? registroCardio() : opcoesCardio()}</div>`;
+}
+const opcoesCardio = () => `${metaDoCardio(hoje())}<section class="plano">${Object.entries(CARDIOS).map(([k, n]) => {
+  const u = cardiosDe(k)[0];
+  return `<div class="ex"><button class="abre" data-ir="saude/cardio/${k}">${miniCardio(k)}<span class="txt"><b>${n}</b><small>${u ? juntar(`${u.min} min`, quandoCardio(u)) : 'Nenhum registro'}</small></span><span class="seta">›</span></button></div>`;
+}).join('')}</section>`;
+function registroCardio() {
+  const l = cardiosDe();
+  return `<section>${l.length ? `<h2>${minSemana(l)} min nos últimos 7 dias</h2><div class="lista">${l.map(linhaCardio).join('')}</div>`
+    : '<p class="vazio">Tudo o que você salvar em cada opção de cardio aparece aqui.</p>'}
+    <button class="botao claro" data-act="meta-cardio">${db.metaCardio?.min ? 'Alterar meta diária' : 'Definir meta diária'}</button></section>`;
+}
+
+let rascunho = null; // o que está sendo preenchido na tela, para não se perder se ela for redesenhada
+const camposCardio = c => `${campo('Tempo (minutos)', 'min', c.min, 'type="number" min="1" inputmode="numeric" required')}
+  <div class="dupla">${campo('Dia', 'data', c.data, 'type="date" required')}${campo('Horário', 'hora', c.hora, 'type="time"')}</div>`;
+function telaCardio(k) {
+  const l = cardiosDe(k), n = (rot, v) => `<div><small>${rot}</small><b>${v}</b></div>`;
+  const c = rascunho || { data: hoje(), hora: agora() };
+  return `${cabecalho(CARDIOS[k], 'saude/cardio')}<div class="corpo">
+    <div class="quadro"><div class="desenho baixo" style="background-image:url(exercicios/cardio-${k}.webp)" role="img" aria-label="Desenho: ${CARDIOS[k]}"></div></div>
+    <form class="quadro" data-cardio="${k}">${camposCardio(c)}${obs(c.obs)}<button class="botao">Salvar</button></form>
+    ${l.length ? `<div class="numeros">${n('Registros', l.length)}${n('Tempo total', `${num(l.reduce((t, x) => t + Number(x.min), 0))} min`)}${n('Últimos 7 dias', `${minSemana(l)} min`)}</div>
+    <section><h2>Registros</h2><div class="lista">${l.map(x => linha('cardio', x.id, `${x.min} min`, juntar(quandoCardio(x), x.km && `${num(x.km)} km`, x.obs))).join('')}</div></section>` : ''}</div>`;
 }
 
 function abaItens(tipo) {
@@ -693,11 +719,12 @@ function formTreino(t) {
   }));
 }
 function formCardio(c) {
-  abrir(c ? 'Editar cardio' : 'Registrar cardio', `${campo('Atividade', 'tipo', c?.tipo, 'required placeholder="Ex.: Corrida" list="tipos"')}
-    <datalist id="tipos">${['Caminhada', 'Corrida', 'Esteira', 'Bicicleta', 'Elíptico', 'Escada', 'Natação'].map(x => `<option>${x}</option>`).join('')}</datalist>
-    ${campo('Data', 'data', c?.data || diaSel, 'type="date" required')}
-    <div class="dupla">${campo('Minutos', 'min', c?.min, 'type="number" min="1" inputmode="numeric" required')}${campo('Distância (km)', 'km', c?.km, 'type="number" min="0" step="any" inputmode="decimal"')}</div>${obs(c?.obs)}`,
-  f => gravar('cardios', c, { tipo: val(f, 'tipo'), data: val(f, 'data'), min: Number(val(f, 'min')), km: Number(val(f, 'km')) || 0, obs: val(f, 'obs') }), remover('cardios', c));
+  // Registros antigos podem ter outra atividade ou distância; os dois são mantidos.
+  const nomes = Object.values(CARDIOS), atual = c && (CARDIOS[chaveCardio(c)] || c.tipo);
+  if (atual && !nomes.includes(atual)) nomes.push(atual);
+  abrir(c ? 'Editar cardio' : 'Registrar cardio', `<label>Atividade<select name="tipo">${nomes.map(x => `<option ${x === atual ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
+    ${camposCardio(c || { data: diaSel, hora: diaSel === hoje() ? agora() : '' })}${c?.km ? campo('Distância (km)', 'km', c.km, 'type="number" min="0" step="any" inputmode="decimal"') : ''}${obs(c?.obs)}`,
+  f => gravar('cardios', c, { tipo: val(f, 'tipo'), min: Number(val(f, 'min')), data: val(f, 'data'), hora: val(f, 'hora'), km: f.elements.km ? Number(val(f, 'km')) || 0 : 0, obs: val(f, 'obs') }), remover('cardios', c));
 }
 function formMetaCardio() {
   const m = db.metaCardio;
@@ -962,12 +989,23 @@ folha.addEventListener('submit', e => {
   if (aoSalvar(e.target) === false) return;
   salvar(); folha.close(); desenhar();
 });
+$('#app').addEventListener('input', e => {
+  const f = e.target.closest('[data-cardio]');
+  if (f) rascunho = Object.fromEntries(['min', 'data', 'hora', 'obs'].map(k => [k, f.elements[k].value]));
+});
+$('#app').addEventListener('submit', e => {
+  const f = e.target.closest('[data-cardio]'); if (!f) return;
+  e.preventDefault();
+  gravar('cardios', null, { tipo: CARDIOS[f.dataset.cardio], min: Number(val(f, 'min')), data: val(f, 'data'), hora: val(f, 'hora'), obs: val(f, 'obs') });
+  rascunho = null; salvar(); document.activeElement.blur(); desenhar(); avisar('Cardio salvo');
+});
 addEventListener('hashchange', e => {
+  rascunho = null;
   // Voltar do detalhe leva à tela de onde a pessoa veio.
   const de = new URL(e.oldURL).hash.slice(1);
   if (location.hash.startsWith('#saude/exercicio/') && /^saude\/treinos?(\/|$)/.test(de)) origemEx = de;
   diaSel = hoje(); mesVisto = diaSel.slice(0, 7); desenhar(); scrollTo(0, 0); });
-const digitando = () => $('#app').contains(document.activeElement) && document.activeElement.matches('input');
+const digitando = () => $('#app').contains(document.activeElement) && document.activeElement.matches('input,textarea,select');
 function atualizar() {
   if (diaVisto !== hoje()) { diaVisto = diaSel = hoje(); mesVisto = diaSel.slice(0, 7); }
   if (!folha.open && !digitando()) desenhar();
@@ -984,6 +1022,6 @@ navigator.storage?.persist?.();
 if ('serviceWorker' in navigator) {
   // Quando chega uma versão nova, recarrega sozinho (menos com um formulário aberto).
   const tinha = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && !folha.open && !digitando()) location.reload(); });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && !folha.open && !rascunho && !digitando()) location.reload(); });
   navigator.serviceWorker.register('sw.js');
 }

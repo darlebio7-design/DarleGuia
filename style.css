@@ -261,4 +261,9 @@ dialog .series input:not([type=checkbox]){background:var(--papel)}
 .reg-topo button{width:48px;height:48px;display:grid;place-items:center}
 .reg p{padding:8px 16px 2px;font-variant-numeric:tabular-nums}
 .dica a{color:inherit}
-@media (prefers-reduced-motion:reduce){.desenho{animation:none;aspect-ratio:2;background-size:100% 100%}}
+form.quadro{padding:16px}
+form.quadro .botao{margin-bottom:0}
+.ex .seta{padding-right:16px}
+.ex:last-child{border:0}
+.desenho.baixo{max-width:185px}
+@media (prefers-reduced-motion:reduce){.desenho.baixo{max-width:400px}.desenho{animation:none;aspect-ratio:2;background-size:100% 100%}}
