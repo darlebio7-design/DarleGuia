@@ -306,3 +306,12 @@ dialog .numeros.calculo{background:var(--papel)}
 .exame dt small{display:block;color:var(--suave);font-size:14px}
 .exame dd{font-weight:700;text-align:right;max-width:55%}
 .exame .nota{padding:11px 16px;color:var(--suave);border-top:1px solid var(--linha)}
+.meta-gli{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;margin-bottom:12px;color:var(--tinta)}
+.meta-gli .icone{width:19px;height:19px;color:var(--destaque);flex:none}
+.na-meta{text-align:center;margin:-4px 0 14px}
+.linha .sit{display:block;font-weight:600;color:var(--ok)}
+.linha .sit.fora{color:var(--destaque)}
+.meta-g{stroke:var(--tinta);stroke-width:1.5;stroke-dasharray:6 5;fill:none}
+.leg-meta{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:8px}
+.leg-meta i{width:22px;border-top:2px dashed var(--tinta)}
+@media (prefers-color-scheme:dark){.linha .sit{color:#5fd39c}.linha .sit.fora{color:var(--destaque)}}

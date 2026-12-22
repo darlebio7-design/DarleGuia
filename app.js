@@ -563,6 +563,17 @@ function formExame(x) {
 
 const MOMENTOS_GLI = ['Em jejum', 'Depois do café', 'Antes do almoço', 'Depois do almoço', 'Antes do jantar', 'Depois do jantar', 'Ao deitar', 'Madrugada'];
 let momentoVisto = '';
+// Meta: valor abaixo de db.metaGli.geral; depois das refeições pode ter outra. Menos de 70 nunca conta como "na meta".
+const metaGli = m => { const x = db.metaGli || { geral: 99 }; return m?.startsWith('Depois') && x.depois || x.geral || 0; };
+const BAIXA = 70;
+const naMeta = g => g.valor >= BAIXA && g.valor < metaGli(g.momento);
+const situacao = g => g.valor < BAIXA ? `<small class="sit fora">Baixa: menos de ${BAIXA}</small>` : !metaGli(g.momento) ? '' : naMeta(g) ? '<small class="sit">Na meta</small>' : '<small class="sit fora">Fora da meta</small>';
+function formMetaGli() {
+  const x = db.metaGli || { geral: 99 }, a = 'type="number" min="71" max="400" step="1" inputmode="numeric"';
+  abrir('Meta de glicemia', `${campo('Abaixo de (mg/dL)', 'geral', x.geral || '', a)}${campo('Depois das refeições, abaixo de (opcional)', 'depois', x.depois || '', a)}
+    <p class="dica">Sem o segundo valor, a mesma meta vale para todos os momentos. Deixe os dois em branco para tirar a meta.</p>`,
+  f => { db.metaGli = { geral: Number(val(f, 'geral')) || 0, depois: Number(val(f, 'depois')) || 0 }; });
+}
 const camposGlicemia = g => `${campo('Glicemia (mg/dL)', 'valor', g.valor, 'type="number" min="10" max="999" step="1" inputmode="numeric" required')}
   <label>Momento<select name="momento"><option value="">Não informar</option>${MOMENTOS_GLI.map(m => `<option ${m === g.momento ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
   <div class="dupla">${campo('Dia', 'data', g.data, 'type="date" required')}${campo('Horário', 'hora', g.hora, 'type="time" required')}</div>${obs(g.obs)}`;
@@ -571,16 +582,19 @@ function telaGlicemia() {
   const todas = glicemias(), ms = MOMENTOS_GLI.filter(m => todas.some(g => g.momento === m));
   if (!ms.includes(momentoVisto)) momentoVisto = '';
   const l = todas.filter(g => !momentoVisto || g.momento === momentoVisto), ini = iso(somar(new Date(), -6));
+  const sete = l.filter(g => g.data >= ini && g.data <= hoje()), metas = [...new Set(l.map(g => metaGli(g.momento)))], meta = metas.length === 1 ? metas[0] : 0;
   const media = x => x.length ? num(Math.round(x.reduce((t, g) => t + g.valor, 0) / x.length)) : '–', vs = l.map(g => g.valor);
   const n = (rot, v) => `<div><small>${rot}</small><b>${v}</b></div>`;
   const pts = l.slice(0, 60).reverse().map(g => ({ data: g.data, v: g.valor, f: (Number(g.hora.slice(0, 2)) + Number(g.hora.slice(3)) / 60) / 24, rot: juntar(curta(g.data), g.hora, !momentoVisto && g.momento) }));
   return `${cabecalho('Glicemia Capilar', 'saude/resultados')}<div class="corpo">
     <svg class="ilustra" style="--i:#1f9d63" viewBox="0 0 64 64" fill="none" aria-hidden="true">${DESENHOS.glicemia}</svg>
+    <button class="meta-gli" data-act="meta-gli"><span>${metaGli() ? `Meta: abaixo de <b>${metaGli()} mg/dL</b>${metaGli('Depois') !== metaGli() ? `<br>Depois das refeições: abaixo de <b>${metaGli('Depois')} mg/dL</b>` : ''}` : metaGli('Depois') ? `Meta depois das refeições: abaixo de <b>${metaGli('Depois')} mg/dL</b>` : 'Definir meta de glicemia'}</span>${icone('lapis')}</button>
     <form class="quadro" data-glicemia>${camposGlicemia(rascunho || { data: hoje(), hora: agora() })}<button class="botao">Salvar</button></form>
     ${todas.length ? `${ms.length > 1 ? `<nav class="abas" aria-label="Momento">${['', ...ms].map(m => `<button data-act="ver-momento" data-m="${m}" aria-current="${m === momentoVisto}">${m || 'Todas'}</button>`).join('')}</nav>` : ''}
-    <div class="numeros">${n('Média 7 dias', media(l.filter(g => g.data >= ini && g.data <= hoje())))}${n('Menor', num(Math.min(...vs)))}${n('Maior', num(Math.max(...vs)))}</div>
-    <section>${grafico(pts, 'mg/dL', momentoVisto || 'Glicemia', !!momentoVisto)}</section>
-    <section><h2>Registros</h2><div class="lista">${l.map(g => linha('glicemia', g.id, `${num(g.valor)} mg/dL`, juntar(`${SEM[deIso(g.data).getDay()]}, ${curta(g.data)}`, g.hora, g.momento, g.obs))).join('')}</div></section>` : ''}</div>`;
+    <div class="numeros">${n('Média 7 dias', media(sete))}${n('Menor', num(Math.min(...vs)))}${n('Maior', num(Math.max(...vs)))}</div>
+    ${sete.some(g => metaGli(g.momento)) ? `<p class="na-meta">Últimos 7 dias: <b>${sete.filter(naMeta).length} de ${sete.filter(g => metaGli(g.momento)).length}</b> na meta</p>` : ''}
+    <section>${grafico(pts, 'mg/dL', momentoVisto || 'Glicemia', !!momentoVisto, meta)}</section>
+    <section><h2>Registros</h2><div class="lista">${l.map(g => linha('glicemia', g.id, `${num(g.valor)} mg/dL`, juntar(`${SEM[deIso(g.data).getDay()]}, ${curta(g.data)}`, g.hora, g.momento, g.obs), situacao(g))).join('')}</div></section>` : ''}</div>`;
 }
 function formGlicemia(g) {
   abrir(g ? 'Editar glicemia' : 'Registrar glicemia', camposGlicemia(g || { data: hoje(), hora: agora() }), f => gravar('glicemias', g, lerGlicemia(f)),
@@ -599,9 +613,9 @@ function abaMedidas() {
 // Gráfico de linha de uma série. Tocar ou arrastar mostra o valor de cada data;
 // os mesmos valores estão na lista de registros abaixo dele.
 let pontosGraf = [];
-function grafico(pts, un, nome, compara = true) {
+function grafico(pts, un, nome, compara = true, meta = 0) {
   const L = 340, A = 190, x0 = 40, x1 = L - 16, y0 = A - 26, y1 = 14, vs = pts.map(p => p.v);
-  let mi = Math.min(...vs), ma = Math.max(...vs);
+  let mi = Math.min(...vs, meta || Infinity), ma = Math.max(...vs, meta);
   if (mi === ma) { mi -= 1; ma += 1; }
   const bruto = (ma - mi) / 3, pot = 10 ** Math.floor(Math.log10(bruto)), passo = [1, 2, 2.5, 5, 10].map(m => m * pot).find(p => p >= bruto);
   mi = Math.max(0, Math.floor(mi / passo) * passo); ma = Math.ceil(ma / passo) * passo;
@@ -610,12 +624,13 @@ function grafico(pts, un, nome, compara = true) {
   pontosGraf = pts.map(p => ({ ...p, x: X(p), y: Y(p.v), un }));
   let grade = '';
   for (let n = 0; n <= Math.round((ma - mi) / passo); n++) { const v = mi + n * passo; grade += `<path class="g" d="M${x0} ${Y(v)}H${x1}"/><text x="${x0 - 8}" y="${Y(v) + 4}" text-anchor="end">${num(Math.round(v * 100) / 100)}</text>`; }
+  if (meta) grade += `<path class="meta-g" d="M${x0} ${Y(meta)}H${x1}"/>`;
   const u = pontosGraf.at(-1);
   return `<figure class="grafico"><figcaption><span>${nome}</span><b id="leitura">${num(u.v)} ${un}</b><small id="leitura-data">${u.rot || curta(u.data)}</small>${compara && pts.length > 1 ? `<small>${variacao(vs[0], vs.at(-1), un)} desde ${curta(pts[0].data)}</small>` : ''}</figcaption>
     <svg id="graf" viewBox="0 0 ${L} ${A}" tabindex="0" role="img" aria-label="${nome}: de ${num(vs[0])} para ${num(vs.at(-1))} ${un}, ${pts.length} registros. Use as setas para ver cada data.">${grade}
     <text x="${pts.length > 1 ? x0 : (x0 + x1) / 2}" y="${A - 6}" text-anchor="${pts.length > 1 ? 'start' : 'middle'}">${curta(pts[0].data)}</text>${pts.length > 1 ? `<text x="${x1}" y="${A - 6}" text-anchor="end">${curta(u.data)}</text>` : ''}
     <path id="mira" class="mira" d="M${u.x} ${y1}V${y0}"/><path class="l" d="M${pontosGraf.map(p => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L')}"/>
-    ${pts.length <= 20 ? pontosGraf.map(p => `<circle class="p" cx="${p.x}" cy="${p.y}" r="4"/>`).join('') : ''}<circle id="foco" class="p" cx="${u.x}" cy="${u.y}" r="6"/></svg></figure>`;
+    ${pts.length <= 20 ? pontosGraf.map(p => `<circle class="p" cx="${p.x}" cy="${p.y}" r="4"/>`).join('') : ''}<circle id="foco" class="p" cx="${u.x}" cy="${u.y}" r="6"/></svg>${meta ? `<p class="leg-meta"><i></i>Meta: abaixo de ${num(meta)} ${un}</p>` : ''}</figure>`;
 }
 let pontoAtual = -1;
 function focarPonto(n) {
@@ -1092,6 +1107,7 @@ const ACOES = {
   'mais-ex': () => { $('#exs').insertAdjacentHTML('beforeend', htmlEx()); $('#exs .item:last-child input').focus(); },
   exame: b => formExame(achar('exames', b.dataset.id)),
   glicemia: b => formGlicemia(achar('glicemias', b.dataset.id)),
+  'meta-gli': formMetaGli,
   'ver-momento': b => { momentoVisto = b.dataset.m; desenhar(); },
   'mais-res': () => { $('#res').insertAdjacentHTML('beforeend', htmlRes()); $('#res .item:last-child input').focus(); },
   'tirar-res': b => b.closest('.item').remove(),
