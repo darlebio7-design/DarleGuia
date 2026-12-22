@@ -15,17 +15,15 @@ ASSUNTOS = ['ciencia', 'academico', 'saude', 'concursos', 'educacao', 'jogos']
 POR_EDICAO, GUARDAR = 5, 14
 FONTES = [  # assunto, nome do site, canal
     ('ciencia', 'Agência Brasil', 'https://agenciabrasil.ebc.com.br/rss/pesquisa-e-inovacao/feed.xml'),
-    ('ciencia', 'Agência FAPESP', 'https://agencia.fapesp.br/rss/'),
     ('ciencia', 'Folha de S.Paulo', 'https://feeds.folha.uol.com.br/ciencia/rss091.xml'),
     ('ciencia', 'G1', 'https://g1.globo.com/rss/g1/ciencia/'),
-    ('ciencia', 'Jornal da USP', 'https://jornal.usp.br/ciencias/feed/'),
     ('ciencia', 'Superinteressante', 'https://super.abril.com.br/feed/'),
-    ('ciencia', 'Galileu', 'https://revistagalileu.globo.com/rss/galileu/'),
     ('academico', 'Pesquisa FAPESP', 'https://revistapesquisa.fapesp.br/feed/'),
-    ('academico', 'Jornal da USP', 'https://jornal.usp.br/universidade/feed/'),
-    ('academico', 'UFMG', 'https://ufmg.br/comunicacao/noticias/rss'),
     ('academico', 'The Conversation', 'https://theconversation.com/br/articles.atom'),
     ('academico', 'Jornal da Unesp', 'https://jornal.unesp.br/feed/'),
+    ('academico', 'CAPES', 'https://www.gov.br/capes/pt-br/assuntos/noticias/RSS'),
+    ('academico', 'CNPq', 'https://www.gov.br/cnpq/pt-br/assuntos/noticias/RSS'),
+    ('academico', 'Jornal da Unicamp', 'https://jornal.unicamp.br/feed/'),
     ('saude', 'Agência Brasil', 'https://agenciabrasil.ebc.com.br/rss/saude/feed.xml'),
     ('saude', 'G1', 'https://g1.globo.com/rss/g1/saude/'),
     ('saude', 'Folha de S.Paulo', 'https://feeds.folha.uol.com.br/equilibrioesaude/rss091.xml'),
@@ -33,15 +31,12 @@ FONTES = [  # assunto, nome do site, canal
     ('saude', 'Veja Saúde', 'https://saude.abril.com.br/feed/'),
     ('concursos', 'G1', 'https://g1.globo.com/rss/g1/concursos-e-emprego/'),
     ('concursos', 'Gran Concursos', 'https://blog.grancursosonline.com.br/feed/'),
-    ('concursos', 'Direção Concursos', 'https://www.direcaoconcursos.com.br/feed'),
     ('concursos', 'Estratégia Concursos', 'https://www.estrategiaconcursos.com.br/blog/feed/'),
     ('concursos', 'Concursos no Brasil', 'https://concursosnobrasil.com/feed/'),
-    ('concursos', 'JC Concursos', 'https://jcconcursos.com.br/rss'),
     ('educacao', 'Agência Brasil', 'https://agenciabrasil.ebc.com.br/rss/educacao/feed.xml'),
     ('educacao', 'G1', 'https://g1.globo.com/rss/g1/educacao/'),
     ('educacao', 'Folha de S.Paulo', 'https://feeds.folha.uol.com.br/educacao/rss091.xml'),
     ('educacao', 'Porvir', 'https://porvir.org/feed/'),
-    ('educacao', 'Nova Escola', 'https://novaescola.org.br/rss'),
     ('jogos', 'IGN Brasil', 'https://br.ign.com/feed.xml'),
     ('jogos', 'G1', 'https://g1.globo.com/rss/g1/pop-arte/games/'),
     ('jogos', 'Adrenaline', 'https://www.adrenaline.com.br/games/feed/'),
@@ -51,8 +46,11 @@ FONTES = [  # assunto, nome do site, canal
 ]
 # Horas aceitas desde a publicação: o que passa da primeira só entra se faltar notícia.
 IDADES = (24, 72, 168)
-FORA = re.compile(r'promoc|descont|oferta|cupom|\bpor r\$|barat|black friday|mega-?sena|lotofacil|quina\b|loteria|horoscopo|sorteio|bolao|aulao|curso gratis|e-?book|apostila|assinatura|patrocinad|publi(editorial|cidade)|ao vivo|onde assistir|podcast|quiz\b')
-PRECISA = {'concursos': re.compile(r'concurso|edital|seletiv|vagas|\bcnu\b|servidor|banca|inscric')}
+FORA = re.compile(r'promoc|descont|oferta|cupom|\bpor r\$|barat|black friday|mega-?sena|lotofacil|quina\b|loteria|horoscopo|sorteio|bolao|aulao|curso gratis|e-?book|apostila|assinatura|patrocinad|publi(editorial|cidade)|ao vivo|onde assistir|podcast|quiz\b|famos|celebridad|\bbbb\b|novela')
+ACADEMICO = re.compile(r'universi|pesquisador|cientista|mestrado|doutor(ado|and)|pos-gradua|\bcapes\b|\bcnpq\b|fapesp|bolsas? de|bolsista|academic|graduacao|instituto federal|\bifs?\b|estudo (mostra|revela|aponta|indica)|professor(es)? universit')
+# Um pouco de preferência para o que alcança mais gente ou combina com a área de educação e Minas Gerais.
+INTERESSE = re.compile(r'federal|federais|\bcnu\b|\bifmg\b|instituto federal|professor|docente|minas gerais|\bmg\b|universi|enem|sisu')
+PRECISA = {'academico': ACADEMICO, 'concursos': re.compile(r'concurso|edital|seletiv|vagas|\bcnu\b|servidor|banca|inscric')}
 
 
 def sem_acento(s):
@@ -149,6 +147,8 @@ def escolher(todas, edicoes, agora):
         horas = (agora - n['data']).total_seconds() / 3600
         if n['link'] in links or FORA.search(chave) or horas < -2 or horas > IDADES[-1] or any(parecida(n['titulo'], t) for t in titulos):
             continue
+        if n['assunto'] in ('ciencia', 'educacao') and ACADEMICO.search(chave):
+            livres.append({**n, 'assunto': 'academico', 'horas': max(0, horas)})
         if n['assunto'] in PRECISA and not PRECISA[n['assunto']].search(chave):
             continue
         livres.append({**n, 'horas': max(0, horas)})
@@ -156,10 +156,13 @@ def escolher(todas, edicoes, agora):
     folga = (ASSUNTOS.index(edicoes[0]['folga']) + 1) % 6 if edicoes and edicoes[0].get('folga') in ASSUNTOS else 0
     ordem = [a for i, a in enumerate(ASSUNTOS) if i != folga]
     dentro = []
+    for n in livres:  # assunto que saiu em mais de um site costuma ser o mais importante
+        n['peso'] = min(3, len({o['fonte'] for o in livres if o['fonte'] != n['fonte'] and parecida(o['titulo'], n['titulo'])})) \
+            + (n['assunto'] in ('concursos', 'educacao') and bool(INTERESSE.search(sem_acento(n['titulo']))))
 
     def nota(n):
         faixa = next(i for i, h in enumerate(IDADES) if n['horas'] <= h)
-        return (faixa, sum(d['fonte'] == n['fonte'] for d in dentro), not n['imagem'], ultimas.count(n['fonte']), n['horas'])
+        return (faixa, sum(d['fonte'] == n['fonte'] for d in dentro), -n['peso'], not n['imagem'], ultimas.count(n['fonte']), n['horas'])
 
     for assunto in ordem + [ASSUNTOS[folga]] + ordem:
         if len(dentro) == POR_EDICAO:
