@@ -350,3 +350,67 @@ dialog .numeros.calculo{background:var(--papel)}
 [hidden]{display:none!important}
 .fig-sup{width:58px;height:58px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none;margin:0 -4px 0 -8px}
 .fig-sup svg{width:42px;height:42px}
+/* contagem de calorias */
+.cal-topo{display:flex;align-items:center;justify-content:space-between;margin:-6px 0 6px}
+.cal-topo h2{font-size:30px}
+.cal-topo h2::first-letter{text-transform:uppercase}
+.cartao-cal{background:var(--papel);border-radius:20px;padding:16px;margin-bottom:14px}
+.cartao-cal .dica{font-size:14px}
+.placar{display:grid;grid-template-columns:1fr 150px 1fr;align-items:center;text-align:center}
+.placar b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+.placar small{display:block;font-size:13px;color:var(--suave)}
+.arco{position:relative}
+.arco svg{display:block;width:100%;fill:none;stroke:var(--claro);stroke-width:7;stroke-linecap:round}
+.arco .cheio,.anel-ref .cheio{stroke:var(--marca)}
+.arco span{position:absolute;inset:8px 0 0;display:flex;flex-direction:column;justify-content:center}
+.arco b{font-size:30px;line-height:1.1}
+.macros{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 14px;text-align:center;margin-top:12px}
+.macros small{display:block;font-size:13px;color:var(--suave)}
+.macros .barra{display:block;height:6px;margin:6px 0}
+.macros b{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.refeicoes{padding:4px 16px}
+.refeicao{display:flex;flex-wrap:wrap;align-items:center}
+.refeicao+.refeicao{border-top:1px solid var(--linha)}
+.abre-ref{flex:1;display:flex;align-items:center;gap:14px;min-height:76px;text-align:left;min-width:0}
+.abre-ref b{display:block;font-size:17px;font-weight:700}
+.abre-ref small{color:var(--suave);font-size:14px;font-variant-numeric:tabular-nums}
+.anel-ref{position:relative;width:56px;height:56px;flex:none;display:grid;place-items:center}
+.anel-ref>svg:first-child{position:absolute;inset:0;fill:none;stroke:var(--claro);stroke-width:4;stroke-linecap:round}
+.anel-ref .arte{width:32px;height:32px}
+.anel-ref img{display:none;width:40px;height:40px;border-radius:50%;object-fit:cover}
+.anel-ref img.ok{display:block}
+.anel-ref img.ok+.arte{display:none}
+.soma-ref{width:48px;height:48px;margin-right:-6px;display:grid;place-items:center;flex:none}
+.soma-ref .icone{width:32px;height:32px;padding:4px;border-radius:50%;background:var(--marca);color:#fff;stroke-width:3}
+.itens-ref{flex-basis:100%;padding-bottom:12px}
+.itens-ref .linha{padding:8px 0;min-height:52px}
+.itens-ref .dica{margin:0}
+.fotos{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.fotos img{width:76px;height:76px;border-radius:12px;object-fit:cover;background:var(--claro);display:block}
+.micros{margin-top:6px}
+.cartao-cal h3{margin-top:20px}
+h3{font-size:16px;margin:4px 0 10px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.trio label{font-size:14px}
+.por-foto{display:flex;align-items:center;justify-content:center;gap:10px;position:relative;cursor:pointer}
+.por-foto input[type=file]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
+.dica.cola,dialog form>.dica.cola{margin:-8px 0 14px}
+.previa{display:block;width:100%;max-height:240px;object-fit:cover;border-radius:16px;margin-bottom:18px;background:var(--claro)}
+.form-ref:not(.pronto)>.botao:last-of-type:not([data-act]){display:none}
+.form-ref.pronto>[data-act=calcular]{background:var(--claro);color:var(--tinta)}
+#prato h3{margin-top:18px}
+.prato-item{padding:8px 4px 8px 14px}
+.prato-item+.prato-item{border-top:1px solid var(--linha)}
+.prato-linha{display:flex;align-items:center;gap:6px}
+.prato-linha .txt{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere;min-height:44px}
+.prato-linha .txt b{display:block;font-size:15px;font-weight:600}
+.prato-linha .txt small{display:block;font-size:13px;color:var(--suave)}
+.gr{display:flex;align-items:center;gap:3px;margin:0;font-weight:400;flex:none}
+dialog .gr input{width:58px;min-height:44px;margin:0;padding:6px;text-align:center;background:var(--fundo)}
+.kc{width:42px;text-align:right;font-variant-numeric:tabular-nums;flex:none}
+.prato-linha .tirar{min-width:40px;min-height:44px}
+.trocas{max-height:220px;overflow-y:auto}
+#total-prato{margin:12px 0 4px}
+.numeros.quatro{grid-template-columns:repeat(4,1fr)}
+.numeros.quatro b{font-size:16px}
+.cal-topo .link{position:static;width:auto;margin:0;flex:none;white-space:nowrap}

@@ -1,11 +1,11 @@
 'use strict';
 /* ---------- dados (ficam só neste aparelho) ---------- */
 const CHAVE = 'darleguia';
-const VAZIO = { versao: 1, treinos: [], cardios: [], itens: [], ciclos: [], compromissos: [], calorias: [], cargas: [], medidas: [], sessoes: [], exames: [], glicemias: [], tratamentos: [], aplicacoes: [], sintomas: {}, feitos: {} };
+const VAZIO = { versao: 1, treinos: [], cardios: [], itens: [], ciclos: [], compromissos: [], calorias: [], fotos: [], cargas: [], medidas: [], sessoes: [], exames: [], glicemias: [], tratamentos: [], aplicacoes: [], sintomas: {}, feitos: {} };
 
 function valido(d) {
   return d && typeof d === 'object' && ['treinos', 'cardios', 'itens', 'ciclos'].every(k => Array.isArray(d[k])) &&
-    d.feitos && typeof d.feitos === 'object' && ['ocultos', 'compromissos', 'calorias', 'cargas', 'medidas', 'sessoes', 'exames', 'glicemias', 'tratamentos', 'aplicacoes'].every(k => d[k] === undefined || Array.isArray(d[k])) &&
+    d.feitos && typeof d.feitos === 'object' && ['ocultos', 'compromissos', 'calorias', 'fotos', 'cargas', 'medidas', 'sessoes', 'exames', 'glicemias', 'tratamentos', 'aplicacoes'].every(k => d[k] === undefined || Array.isArray(d[k])) &&
     (d.tratamentos || []).every(t => Array.isArray(t.fases) && t.fases.length) && (!d.sintomas || typeof d.sintomas === 'object') &&
     (d.exames || []).every(x => Array.isArray(x.resultados)) &&
     d.treinos.every(t => Array.isArray(t.dias) && Array.isArray(t.exercicios)) &&
@@ -39,7 +39,6 @@ const curta = s => deIso(s).toLocaleDateString('pt-BR', { day: 'numeric', month:
 const SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const diasTexto = d => d.length === 7 ? 'todos os dias' : d.length ? d.map(n => SEM[n]).join(', ') : 'sem dia fixo';
 const decimal = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : null; };
-const semAcento = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const porData = (a, b) => a.data.localeCompare(b.data);
 const juntar = (...a) => a.filter(Boolean).join(' · ');
 
@@ -863,16 +862,6 @@ document.addEventListener('keydown', e => {
   focarPonto(Math.max(0, Math.min(pontosGraf.length - 1, n + (e.key === 'ArrowLeft' ? -1 : 1))));
 });
 
-const REFEICOES = ['Café da manhã', 'Almoço', 'Lanche', 'Jantar', 'Outros'];
-function abaCalorias() {
-  const cs = db.calorias.filter(c => c.data === diaSel), v = kcalDo(diaSel), m = db.metaKcal;
-  return `${faixaDias(d => [kcalDo(d) ? 'tudo' : '', `${num(kcalDo(d))} kcal`])}
-  <section><div class="vazio meta"><b class="grande">${num(v)} kcal</b> ${m ? `${v > m ? `${num(v - m)} acima da meta de ${num(m)}` : `Restam ${num(m - v)} da meta de ${num(m)}`}${barraMeta(v, m)}` : 'Sem meta diária definida'}</div>
-    <button class="botao" data-act="caloria">Adicionar alimento</button>
-    <button class="botao claro" data-act="meta-kcal">${m ? 'Alterar meta diária' : 'Definir meta diária'}</button></section>
-  ${REFEICOES.map(rf => { const l = cs.filter(c => c.refeicao === rf); return l.length ? `<section><h2>${rf}: ${num(l.reduce((t, c) => t + c.kcal, 0))} kcal</h2><div class="lista">${l.map(c => linha('caloria', c.id, c.nome, juntar(`${num(c.kcal)} kcal`, c.qtd))).join('')}</div></section>` : ''; }).join('')}`;
-}
-
 /* ---------- agenda ---------- */
 let mesVisto = hoje().slice(0, 7);
 const nomeTopico = k => TOPICOS.find(t => t[0] === k)?.[1] || 'Outros';
@@ -926,10 +915,10 @@ function telaAjustes() {
   return `${cabecalho('Ajustes')}<div class="corpo">
   <section><h2>Seu nome</h2><div class="lista"><button class="linha" data-act="nome"><span class="txt"><b>${esc(db.nome || 'Colocar nome')}</b><small>Aparece na saudação da página inicial</small></span></button></div></section>
   <section><h2>Tópicos do menu</h2><div class="lista">${TOPICOS.map(([k, t]) => `<label class="linha chave"><span class="txt">${t}</span><input type="checkbox" data-topico="${k}" ${(db.ocultos || []).includes(k) ? '' : 'checked'}></label>`).join('')}</div></section>
-  <section><h2>Backup</h2><p class="dica">Tudo o que você anota fica só neste aparelho. Apagar o app apaga os dados, então salve uma cópia de vez em quando no app Arquivos ou no iCloud.</p>
+  <section><h2>Backup</h2><p class="dica">Tudo o que você anota fica só neste aparelho. Apagar o app apaga os dados, então salve uma cópia de vez em quando no app Arquivos ou no iCloud. As fotos das refeições não entram na cópia.</p>
   <button class="botao" data-act="exportar">Salvar uma cópia</button>
   <button class="botao claro" data-act="importar">Restaurar uma cópia</button></section>
-  <p class="dica">Calorias dos alimentos: TACO, Tabela Brasileira de Composição de Alimentos, 4ª edição, NEPA/Unicamp, 2011. Desenhos dos exercícios: <a href="https://github.com/everkinetic/data">Everkinetic</a> e <a href="https://github.com/bryllim/workout-guide">Workout Guide, de Bryl Lim</a>, adaptados, sob <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Mapa muscular: Open Muscle Map, licença MIT.</p></div>`;
+  <p class="dica">Nutrientes dos alimentos: TACO, Tabela Brasileira de Composição de Alimentos, 4ª edição, NEPA/Unicamp, 2011, e USDA National Nutrient Database, Release 28. Desenhos dos exercícios: <a href="https://github.com/everkinetic/data">Everkinetic</a> e <a href="https://github.com/bryllim/workout-guide">Workout Guide, de Bryl Lim</a>, adaptados, sob <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Mapa muscular: Open Muscle Map, licença MIT.</p></div>`;
 }
 
 function atualizarSino() {
@@ -940,7 +929,7 @@ function atualizarSino() {
 function desenhar() {
   const [tela, aba, id, id2] = location.hash.slice(1).split('/');
   $('#app').innerHTML = tela === 'saude' ? telaSaude(aba, id, id2) : tela === 'agenda' ? telaAgenda() : tela === 'ajustes' ? telaAjustes() : telaInicio(tela === 'hoje');
-  atualizarSino();
+  atualizarSino(); mostrarFotos();
   pontoAtual = -1;
   const b = $('[data-pct]');
   if (b) { b.getBoundingClientRect(); pctAntes = +b.dataset.pct; b.style.width = pctAntes + '%'; } // corre da última posição até a atual
@@ -1013,7 +1002,7 @@ function formLocal() {
 }
 function escolherNovo() {
   folha.innerHTML = `<form><div class="folha-topo"><h2 id="folha-titulo">Adicionar</h2><button type="button" class="link" data-act="fechar">Cancelar</button></div>
-    <div class="lista">${[['compromisso', 'Compromisso'], ['item', 'Medicamento', 'med'], ['item', 'Suplemento', 'sup'], ['treino', 'Treino'], ['cardio', 'Cardio'], ['aplicacao', 'Dose do ciclo'], ['caloria', 'Alimento (calorias)'], ['medida', 'Peso e medidas'], ['glicemia', 'Glicemia capilar'], ['exame', 'Exame']]
+    <div class="lista">${[['compromisso', 'Compromisso'], ['item', 'Medicamento', 'med'], ['item', 'Suplemento', 'sup'], ['treino', 'Treino'], ['cardio', 'Cardio'], ['aplicacao', 'Dose do ciclo'], ['refeicao', 'Refeição (calorias)'], ['medida', 'Peso e medidas'], ['glicemia', 'Glicemia capilar'], ['exame', 'Exame']]
     .map(([a, n, t]) => `<button type="button" class="linha" data-act="${a}" ${t ? `data-tipo="${t}"` : ''}><b>${n}</b></button>`).join('')}</div></form>`;
   folha.showModal();
 }
@@ -1087,57 +1076,6 @@ function formMetaCardio() {
     db.metaCardio = min ? { min, dias, desde: m?.desde || hoje() } : null;
   });
 }
-function formMetaKcal() {
-  abrir('Meta diária de calorias', campo('Calorias por dia (kcal)', 'kcal', db.metaKcal, 'type="number" min="0" inputmode="numeric" placeholder="Em branco, sem meta"'),
-    f => { db.metaKcal = Number(val(f, 'kcal')) || 0; });
-}
-function formCaloria(c) {
-  const h = new Date().getHours(), rf = c?.refeicao || (h >= 4 && h < 11 ? REFEICOES[0] : h >= 11 && h < 15 ? REFEICOES[1] : h >= 15 && h < 18 ? REFEICOES[2] : h >= 18 && h < 23 ? REFEICOES[3] : REFEICOES[4]);
-abrir(c ? 'Editar alimento' : 'Adicionar alimento', `${campo('Alimento', 'nome', c?.nome, 'required placeholder="Busque: arroz, banana, frango…"')}
-    <div id="sugestoes" class="lista"></div>
-    <div class="dupla">${campo('Quantidade (g)', 'g', c?.g || (parseInt(c?.qtd) || ''), 'type="number" min="0" step="any" inputmode="decimal"')}${campo('Calorias (kcal)', 'kcal', c?.kcal, 'type="number" min="0" step="any" inputmode="decimal" required')}</div>
-    <div class="rapidas">${[50, 100, 150, 200].map(g => `<button type="button" data-act="gramas" data-g="${g}">${g} g</button>`).join('')}</div>
-    <input type="hidden" name="k100" value="${esc(c?.k100)}"><p class="dica" id="origem" style="margin:0 0 16px"></p>
-    <label>Refeição<select name="refeicao">${REFEICOES.map(x => `<option ${x === rf ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
-    ${campo('Data', 'data', c?.data || diaSel, 'type="date" required')}`,
-  f => {
-    const g = Number(val(f, 'g')) || 0;
-    gravar('calorias', c, { nome: val(f, 'nome'), kcal: Math.round(Number(val(f, 'kcal'))), g, qtd: g ? `${num(g)} g` : '', k100: Number(val(f, 'k100')) || 0, refeicao: f.elements.refeicao.value, data: val(f, 'data') });
-  }, remover('calorias', c));
-  mostrarOrigem();
-}
-/* Busca de alimentos: primeiro os que a pessoa já anotou, depois a tabela TACO. */
-let achados = [];
-function buscarAlimentos(texto) {
-  const ps = semAcento(texto).split(/[\s,]+/).filter(Boolean);
-  if (ps.join('').length < 2) return [];
-  // Palavras sem o "s" final, para "ovos" achar "ovo".
-  const bate = n => { const t = semAcento(n); return ps.every(p => t.includes(p.length > 3 ? p.replace(/s$/, '') : p)); };
-  const meus = [...new Map(db.calorias.filter(c => bate(c.nome)).map(c => [c.nome.toLowerCase(), c])).values()].reverse()
-    .slice(0, 3).map(c => ({ nome: c.nome, k100: c.k100 || 0, g: c.g || 0, kcal: c.kcal, meu: true }));
-  const ini = n => semAcento(n).startsWith(ps[0].length > 3 ? ps[0].replace(/s$/, '') : ps[0]) ? 0 : 1;
-  const tab = ALIMENTOS.filter(([n]) => bate(n) && !meus.some(m => m.nome === n)).sort((a, b) => ini(a[0]) - ini(b[0])).map(([nome, k100]) => ({ nome, k100 }));
-  return [...meus, ...tab].slice(0, 30);
-}
-function mostrarSugestoes(texto) {
-  achados = buscarAlimentos(texto);
-  $('#sugestoes').innerHTML = achados.map((a, n) => `<button type="button" class="linha" data-act="escolher" data-n="${n}"><span class="txt"><b>${esc(a.nome)}</b><small>${a.meu ? juntar('já anotado', a.g && `${num(a.g)} g`, `${num(a.kcal)} kcal`) : `${num(a.k100)} kcal em 100 g`}</small></span></button>`).join('');
-}
-function mostrarOrigem() {
-  const k = Number(folha.querySelector('[name=k100]').value);
-  $('#origem').textContent = k ? `${num(k)} kcal em 100 g. As calorias mudam com a quantidade.` : 'Se o alimento não estiver na lista, digite as calorias.';
-}
-function calcularKcal() {
-  const f = $('form', folha).elements, k = Number(f.k100.value);
-  if (k) f.kcal.value = Math.round(k * (Number(f.g.value) || 0) / 100);
-}
-folha.addEventListener('input', e => {
-  const f = e.target.form?.elements; if (!f?.k100) return;
-  if (e.target.name === 'nome') { if (f.k100.value) f.kcal.value = ''; f.k100.value = ''; mostrarSugestoes(e.target.value); }
-  else if (e.target.name === 'g') calcularKcal();
-  else if (e.target.name === 'kcal') f.k100.value = '';
-  mostrarOrigem();
-});
 
 /* ---------- cargas e medidas ---------- */
 const camposSeries = c => `<div class="series">${'<small>Série</small><small>Peso (kg)</small><small>Repetições</small>'}${SERIES.map(i => { const x = seriesDe(c)[i] || {}; return `<b>${i + 1}</b>${['kg', 'reps'].map(k => `<input name="${k}${i}" value="${esc(decimal(x[k]) || '')}" type="number" min="0" step="any" inputmode="decimal" aria-label="${k === 'kg' ? 'Peso' : 'Repetições'} da série ${i + 1}">`).join('')}`; }).join('')}</div>`;
@@ -1243,7 +1181,7 @@ function importar() {
     let d; try { d = JSON.parse(await inp.files[0].text()); } catch { /* tratado abaixo */ }
     if (!valido(d)) return avisar('Este arquivo não é uma cópia do Darleguia.');
     if (!confirm('Substituir tudo o que está no app por esta cópia?')) return;
-    db = { ...structuredClone(VAZIO), ...d }; salvar(); incluirRotina(); incluirSuplementos(); incluirIniciais(); desenhar(); avisar('Cópia restaurada.');
+    db = { ...structuredClone(VAZIO), ...d }; salvar(); incluirRotina(); incluirSuplementos(); incluirIniciais(); prepararCalorias(); desenhar(); avisar('Cópia restaurada.');
   };
   inp.click();
 }
@@ -1251,6 +1189,7 @@ function importar() {
 /* ---------- ações ---------- */
 const achar = (col, id) => db[col].find(x => x.id === id);
 const ACOES = {
+  ...ACOES_COMIDA,
   dia: b => { diaSel = b.dataset.dia; mesVisto = diaSel.slice(0, 7); desenhar(); $(`[data-dia="${diaSel}"]`)?.focus({ preventScroll: true }); },
   mes: b => { mesVisto = iso(new Date(+mesVisto.slice(0, 4), +mesVisto.slice(5) - 1 + +b.dataset.n, 1)).slice(0, 7); desenhar(); $(`[data-n="${b.dataset.n}"]`).focus({ preventScroll: true }); },
   'ir-hoje': () => { diaSel = hoje(); mesVisto = diaSel.slice(0, 7); desenhar(); },
@@ -1297,16 +1236,7 @@ const ACOES = {
   registro: b => formRegistro(achar('cargas', b.dataset.id)),
   medida: b => formMedida(achar('medidas', b.dataset.id)),
   'ver-medida': b => { medidaVista = b.dataset.k; desenhar(); },
-  gramas: b => { $('form', folha).elements.g.value = b.dataset.g; calcularKcal(); },
-  escolher: b => {
-    const a = achados[b.dataset.n], f = $('form', folha).elements;
-    f.nome.value = a.nome; f.k100.value = a.k100 || ''; f.g.value = a.g || (a.k100 ? 100 : '');
-    if (a.k100) calcularKcal(); else f.kcal.value = a.kcal;
-    $('#sugestoes').innerHTML = ''; mostrarOrigem();
-  },
-  caloria: b => formCaloria(achar('calorias', b.dataset.id)),
   'meta-cardio': formMetaCardio,
-  'meta-kcal': formMetaKcal,
   item: b => formItem(achar('itens', b.dataset.id), b.dataset.tipo),
   ciclo: b => formCiclo(achar('ciclos', b.dataset.id)),
   nome: formNome,
@@ -1408,6 +1338,7 @@ setInterval(() => { const r = $('#relogio'), t = dataHora(); if (r && r.textCont
   if (db.treinoAtivo) $$('[data-crono]').forEach(x => { x.textContent = crono(); }); }, 1000);
 
 incluirIniciais();
+prepararCalorias();
 desenhar();
 localAuto();
 navigator.storage?.persist?.();
