@@ -267,3 +267,28 @@ form.quadro .botao{margin-bottom:0}
 .ex:last-child{border:0}
 .desenho.baixo{max-width:185px}
 @media (prefers-reduced-motion:reduce){.desenho.baixo{max-width:400px}.desenho{animation:none;aspect-ratio:2;background-size:100% 100%}}
+/* medicamentos */
+.topo-med{text-align:center;margin-bottom:18px}
+.topo-med p{color:var(--suave)}
+.capsula{display:block;width:148px;margin:0 auto 14px}
+.doses{position:relative}
+.dose{display:flex;align-items:center;gap:6px;margin-bottom:12px}
+.ponto{width:48px;min-height:60px;margin-left:-6px;flex:none;display:grid;place-items:center}
+.remedio{flex:1;min-width:0;display:flex;align-items:center;gap:14px;min-height:104px;border-radius:14px;padding-left:18px;color:#fff}
+.remedio>.icone{width:34px;height:34px;flex:none;stroke-width:1.600}
+.tom0{background:#d93030}.tom1{background:#b92323}.tom2{background:#971a1a}
+.remedio .txt{flex:1;min-width:0;padding:12px 0;overflow-wrap:anywhere}
+.remedio .txt span{display:block;font-size:15px}
+.remedio b{display:block;font-size:17px;line-height:1.25}
+.remedio .st{font-weight:600}
+.tomada .txt b{text-decoration:line-through}
+.botoes{align-self:stretch;display:flex;flex-direction:column;justify-content:space-between}
+.botoes button{width:50px;height:50px;display:grid;place-items:center;border-radius:14px}
+.botoes .icone{width:22px;height:22px}
+.remedio :focus-visible{outline-color:#fff;outline-offset:-4px}
+.novo-med{display:flex;align-items:center;gap:12px;min-height:52px;font-weight:600;margin-bottom:22px;color:var(--destaque)}
+.novo-med i{width:40px;height:40px;border-radius:50%;background:var(--marca);color:#fff;display:grid;place-items:center}
+.horario input[type=time]{flex:0 0 112px;min-width:0}
+.horario select{flex:1;min-width:0}
+.horario .tirar{width:44px;min-height:44px;flex:none}
+dialog form>.dica{margin-bottom:14px}
