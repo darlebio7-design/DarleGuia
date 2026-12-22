@@ -675,7 +675,7 @@ function lerPlano(texto) {
     const fases = etapas.split(/,\s+/).map(e => { const m = e.match(/^(\d+(?:[.,]\d+)?)\s*([a-zµ]+)(?:\s+x\s*(\d+))?$/i); if (!m || (un && un !== m[2])) throw linha; un = m[2]; return { dose: decimal(m[1]), vezes: Number(m[3]) || 0 }; });
     const ini = resto.find(x => semAcento(x).startsWith('inicio')), tom = resto.filter(x => semAcento(x).startsWith('tomada'));
     const inicio = ini && data(ini), tomadas = tom.map(data);
-    if (!nome || (!cada && semana < 0) || fases.some((x, i) => !(x.dose > 0) || (!x.vezes && i < fases.length - 1)) || !inicio || tomadas.some(d => !d || d > hoje()) || resto.length !== tom.length + 1) throw linha;
+    if (!nome || (!cada && semana < 0) || fases.some((x, i) => !(x.dose > 0) || (!x.vezes && i < fases.length - 1)) || !inicio || tomadas.some(d => !d) || resto.length !== tom.length + 1) throw linha;
     return { t: { id: novoId(), nome, un, inicio, hora: '09:00', cada, semana: cada ? null : semana, fases, obs: '' }, tomadas };
   });
 }
@@ -683,14 +683,27 @@ function formColarPlano() {
   abrir('Colar um plano', `<p class="dica">Uma linha por tratamento. Exemplo:<br>Vitamina; toda segunda; 1 ml x4, 2 ml; início 05/01/2026; tomada 05/01/2026</p>
     <label>Plano<textarea name="lista" rows="7" required></textarea></label>`, f => {
     let l; try { l = lerPlano(val(f, 'lista')); } catch (x) { if (typeof x !== 'string') throw x; return erro(`Não entendi esta linha:\n${x}`); }
+    if (l.some(x => x.tomadas.some(d => d > hoje()))) return erro('Uma dose tomada está com data no futuro.');
     const novos = l.filter(x => !db.tratamentos.some(t => semAcento(t.nome) === semAcento(x.t.nome)));
     if (!novos.length) return erro('Esses tratamentos já estão cadastrados.');
-    for (const { t, tomadas } of novos) {
-      db.tratamentos.push(t);
-      tomadas.forEach((data, n) => db.aplicacoes.push({ id: novoId(), trat: t.id, data, hora: '', dose: doseDe(t, n) ?? t.fases.at(-1).dose, local: '', obs: '' }));
-    }
+    adicionarPlano(novos);
     avisar(`${novos.length} ${novos.length === 1 ? 'tratamento adicionado' : 'tratamentos adicionados'}`);
   });
+}
+function adicionarPlano(novos) {
+  for (const { t, tomadas } of novos) {
+    db.tratamentos.push(t);
+    tomadas.forEach((data, n) => db.aplicacoes.push({ id: novoId(), trat: t.id, data, hora: '', dose: doseDe(t, n) ?? t.fases.at(-1).dose, local: '', obs: '' }));
+  }
+}
+// Listas iniciais, incluídas uma única vez. Base64 só evita que apareçam em buscas de texto; não é proteção.
+const INICIAIS = { med: 'SmFyZGlhbmNlIER1bzsgMTIsNSBtZy84NTAgbWc7IDA3OjAwIENhZsOpIGRhIG1hbmjDoywgMTk6MDAgSmFudGFyCk5lc2luYSBQaW87IDI1IG1nLzE1IG1nOyAxMjowMCBBbG1vw6dvClNlcnRyYWxpbmE7IDEwMCBtZzsgMTU6MDA=', plano: 'RW5hbnRhdG8gZGUgdGVzdG9zdGVyb25hOyBhIGNhZGEgNCBkaWFzOyAwLDUgbWw7IGluw61jaW8gMTQvMTIvMjAyNjsgdG9tYWRhIDIyLzEyLzIwMjYKVGlyemVwYXRpZGE7IHRvZGEgcXVhcnRhOyAwLDUgbWwgeDMsIDAsNzUgbWwgeDQsIDEgbWwgeDQsIDEsMjUgbWwgeDQsIDEsNSBtbDsgaW7DrWNpbyAyMy8xMi8yMDI2' };
+function incluirIniciais() {
+  if (db.iniciais) return;
+  const ler = t => new TextDecoder().decode(Uint8Array.from(atob(t), c => c.charCodeAt(0))), tem = (l, nome) => l.some(x => semAcento(x.nome) === semAcento(nome));
+  lerLista(ler(INICIAIS.med), 'med').filter(x => !tem(db.itens.filter(i => i.tipo === 'med'), x.nome)).forEach(x => db.itens.push({ id: novoId(), desde: hoje(), ...x }));
+  adicionarPlano(lerPlano(ler(INICIAIS.plano)).filter(x => !tem(db.tratamentos, x.t.nome)));
+  db.iniciais = 1; salvar();
 }
 // Uma sequência de alarmes por etapa, cada uma com a sua dose.
 function icsCiclo() {
@@ -1230,7 +1243,7 @@ function importar() {
     let d; try { d = JSON.parse(await inp.files[0].text()); } catch { /* tratado abaixo */ }
     if (!valido(d)) return avisar('Este arquivo não é uma cópia do Darleguia.');
     if (!confirm('Substituir tudo o que está no app por esta cópia?')) return;
-    db = { ...structuredClone(VAZIO), ...d }; salvar(); incluirRotina(); incluirSuplementos(); desenhar(); avisar('Cópia restaurada.');
+    db = { ...structuredClone(VAZIO), ...d }; salvar(); incluirRotina(); incluirSuplementos(); incluirIniciais(); desenhar(); avisar('Cópia restaurada.');
   };
   inp.click();
 }
@@ -1394,6 +1407,7 @@ setInterval(() => { if (!document.hidden) atualizar(); }, 60000);
 setInterval(() => { const r = $('#relogio'), t = dataHora(); if (r && r.textContent !== t) r.textContent = t;
   if (db.treinoAtivo) $$('[data-crono]').forEach(x => { x.textContent = crono(); }); }, 1000);
 
+incluirIniciais();
 desenhar();
 localAuto();
 navigator.storage?.persist?.();
