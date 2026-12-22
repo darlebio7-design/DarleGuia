@@ -1,11 +1,12 @@
 'use strict';
 /* ---------- dados (ficam só neste aparelho) ---------- */
 const CHAVE = 'darleguia';
-const VAZIO = { versao: 1, treinos: [], cardios: [], itens: [], ciclos: [], compromissos: [], calorias: [], cargas: [], medidas: [], sessoes: [], exames: [], glicemias: [], feitos: {} };
+const VAZIO = { versao: 1, treinos: [], cardios: [], itens: [], ciclos: [], compromissos: [], calorias: [], cargas: [], medidas: [], sessoes: [], exames: [], glicemias: [], tratamentos: [], aplicacoes: [], sintomas: {}, feitos: {} };
 
 function valido(d) {
   return d && typeof d === 'object' && ['treinos', 'cardios', 'itens', 'ciclos'].every(k => Array.isArray(d[k])) &&
-    d.feitos && typeof d.feitos === 'object' && ['ocultos', 'compromissos', 'calorias', 'cargas', 'medidas', 'sessoes', 'exames', 'glicemias'].every(k => d[k] === undefined || Array.isArray(d[k])) &&
+    d.feitos && typeof d.feitos === 'object' && ['ocultos', 'compromissos', 'calorias', 'cargas', 'medidas', 'sessoes', 'exames', 'glicemias', 'tratamentos', 'aplicacoes'].every(k => d[k] === undefined || Array.isArray(d[k])) &&
+    (d.tratamentos || []).every(t => Array.isArray(t.fases) && t.fases.length) && (!d.sintomas || typeof d.sintomas === 'object') &&
     (d.exames || []).every(x => Array.isArray(x.resultados)) &&
     d.treinos.every(t => Array.isArray(t.dias) && Array.isArray(t.exercicios)) &&
     d.itens.every(i => Array.isArray(i.dias) && Array.isArray(i.horarios));
@@ -116,7 +117,7 @@ const minCardio = dia => db.cardios.filter(c => c.data === dia).reduce((t, c) =>
 const metaCardio = dia => { const m = db.metaCardio; return m?.min && dia >= m.desde && m.dias.includes(deIso(dia).getDay()) ? m.min : 0; };
 // Tudo o que está programado para o dia; true = já feito.
 const tarefas = dia => [...doses(dia).map(d => d.chave), ...treinosDo(dia).flatMap(t => t.exercicios.map(e => chaveEx(t, e)))].map(c => !!feito(dia, c))
-  .concat(metaCardio(dia) ? [minCardio(dia) >= metaCardio(dia)] : []);
+  .concat(dosesCiclo(dia).map(x => !!x.feita)).concat(metaCardio(dia) ? [minCardio(dia) >= metaCardio(dia)] : []);
 
 /* ---------- telas ---------- */
 let diaSel = hoje(), diaVisto = hoje(), pctAntes = 0;
@@ -150,7 +151,7 @@ const SAUDE = [
   ['treinos', 'Treino', '#f08a1d', () => { const t = treinosDo(hoje()); return db.treinoAtivo ? 'Em andamento' : t.length ? t.map(x => x.nome).join(', ') : db.treinos.length ? 'Sem treino hoje' : 'Criar treinos'; }],
   ['cardio', 'Cardio', '#1f9d63', () => { const m = metaCardio(hoje()); return `${minCardio(hoje())}${m ? ` de ${m}` : ''} min hoje`; }],
   ['med', 'Medicamentos', '#e0487f', () => resumoDoses('med')],
-  ['ciclos', 'Ciclo', '#2583d8', () => { const n = db.ciclos.filter(c => cicloAtivo(c, hoje())).length; return n ? `${n} em andamento` : 'Nenhum ativo'; }],
+  ['ciclos', 'Ciclo', '#2583d8', () => { const t = porProxima()[0]; return t ? `${proximaDose(t) < hoje() ? 'Dose' : 'Próxima dose'} ${quandoSera(proximaDose(t))}` : 'Criar tratamento'; }],
   ['sup', 'Suplementos', '#1f9d63', () => resumoDoses('sup')],
   ['calorias', 'Contagem de Calorias', '#f08a1d', () => `${num(kcalDo(hoje()))}${db.metaKcal ? ` de ${num(db.metaKcal)}` : ''} kcal`],
   ['medidas', 'Peso e Medidas', '#2583d8', () => { const p = db.medidas.filter(m => m.peso).sort(porData).at(-1); return p ? `${num(p.peso)} kg em ${curta(p.data)}` : 'Registrar peso'; }],
@@ -203,11 +204,13 @@ function telaSaude(aba, id, id2) {
   if (aba === 'cardio') return CARDIOS[id] ? telaCardio(id) : telaCardios(id === 'registro');
   if (aba === 'treinos') return telaTreinos(id === 'registro');
   if (aba === 'resultados') return `${cabecalho('Resultados', 'saude')}<div class="corpo"></div>${painelResultados()}`;
+  if (aba === 'ciclos') return telaCiclo();
+  if (aba === 'diario') return telaDiario();
   if (aba === 'exames') return telaExames();
   if (aba === 'glicemia') return telaGlicemia();
   const sub = SAUDE.find(x => x[0] === aba);
   if (sub) {
-    const corpo = { med: abaMed, ciclos: abaCiclos, sup: () => abaItens('sup'), calorias: abaCalorias, medidas: abaMedidas }[aba];
+    const corpo = { med: abaMed,  sup: () => abaItens('sup'), calorias: abaCalorias, medidas: abaMedidas }[aba];
     return `${cabecalho(sub[1], 'saude')}<div class="corpo">${corpo()}</div>`;
   }
   return `<header class="cab capa"><button class="volta" data-ir="" aria-label="Voltar ao menu"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Saúde</h1>${ATLETA}</header>
@@ -312,6 +315,7 @@ function abaHoje() {
   return `${faixaDias(d => { const t = tarefas(d), f = t.filter(Boolean).length; return [t.length && f === t.length ? 'tudo' : f ? 'parte' : '', `${f} de ${t.length} feitos`]; })}
   <section><h2>Medicamentos e suplementos</h2>${ds ? `<div class="lista">${ds}</div>` : '<p class="vazio">Nada para tomar neste dia. Cadastre em Saúde.</p>'}</section>
   ${ts || '<section><h2>Treino</h2><p class="vazio">Nenhum treino neste dia. Monte os seus em Saúde.</p></section>'}
+  ${dosesCiclo(dia).length ? `<section><h2>Ciclo</h2><div class="lista">${dosesCiclo(dia).map(linhaDoseCiclo).join('')}</div></section>` : ''}
   <section><h2>Cardio</h2>${metaDoCardio(dia)}${cs.length ? `<div class="lista">${cs.map(linhaCardio).join('')}</div>` : ''}<button class="botao claro" data-act="cardio">Registrar cardio</button></section>
   ${ciclos.length ? `<section><h2>Ciclos em andamento</h2><div class="lista">${ciclos.map(c => linhaCiclo(c, dia)).join('')}</div></section>` : ''}`;
 }
@@ -501,11 +505,176 @@ function linhaCiclo(c, dia = hoje()) {
   const pct = total ? Math.max(0, Math.min(100, (passou + 1) / total * 100)) : 0;
   return linha('ciclo', c.id, c.nome, st, total ? `<span class="barra" style="display:block"><i style="width:${pct}%"></i></span>` : '');
 }
-function abaCiclos() {
-  const l = [...db.ciclos].sort((a, b) => b.inicio.localeCompare(a.inicio));
-  return `<section>${l.length ? `<div class="lista">${l.map(c => linhaCiclo(c)).join('')}</div>`
-    : '<p class="vazio">Um ciclo é um período com começo e fim. Ligue medicamentos e suplementos a ele, e eles só aparecem enquanto o ciclo estiver em andamento.</p>'}
-    <button class="botao" data-act="ciclo">Novo ciclo</button></section>`;
+/* ---------- ciclo: tratamentos com dose a cada X dias ou toda semana ---------- */
+// tratamento = { id, nome, un, inicio (dia 0), cada (dias) ou semana (0 a 6), hora, fases: [{ dose, vezes }], obs }; vezes 0 = sem fim.
+// aplicacao = { id, trat, data, hora, dose, local, obs }. A etapa sai da quantidade de doses já anotadas.
+const CORES_TRAT = ['#dc2f2f', '#2583d8', '#1f9d63', '#f08a1d', '#8a4fd3'];
+const corTrat = t => CORES_TRAT[db.tratamentos.indexOf(t) % CORES_TRAT.length];
+const mais = (d, n) => iso(somar(deIso(d), n));
+const aplicacoesDe = t => db.aplicacoes.filter(a => a.trat === t.id).sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
+const semanal = t => Number.isInteger(t.semana);
+// Semanal: vale o dia certo mais perto da aplicação, para um atraso ou adiantamento não mudar o dia da semana.
+const seguinte = (t, d) => semanal(t) ? mais(d, 7 + (t.semana - deIso(d).getDay() + 10) % 7 - 3) : mais(d, t.cada);
+function proximaDose(t) {
+  const u = aplicacoesDe(t).at(-1);
+  if (u) return seguinte(t, u.data);
+  return semanal(t) ? mais(t.inicio, (t.semana - deIso(t.inicio).getDay() + 7) % 7) : t.inicio;
+}
+function faseDa(t, n) { // n: quantas doses vieram antes
+  for (const [i, f] of t.fases.entries()) { if (!f.vezes || n < f.vezes) return i; n -= f.vezes; }
+  return -1; // plano concluído
+}
+const doseDe = (t, n = aplicacoesDe(t).length) => t.fases[faseDa(t, n)]?.dose;
+const comUn = (t, dose) => `${num(dose)} ${t.un}`;
+const emCurso = t => doseDe(t) !== undefined;
+const porProxima = () => db.tratamentos.filter(emCurso).sort((a, b) => proximaDose(a).localeCompare(proximaDose(b)));
+function quandoSera(d) { const n = diasEntre(hoje(), d); return n < 0 ? `atrasada há ${-n} ${n === -1 ? 'dia' : 'dias'}` : n === 0 ? 'hoje' : n === 1 ? 'amanhã' : `em ${n} dias`; }
+// Datas previstas a partir de agora, com a dose de cada uma.
+function previstas(t, ate) {
+  const l = []; let n = aplicacoesDe(t).length, d = proximaDose(t);
+  while (d <= ate && l.length < 400 && doseDe(t, n) !== undefined) { l.push({ data: d, dose: doseDe(t, n), fase: faseDa(t, n) }); d = seguinte(t, d < hoje() ? hoje() : d); n++; }
+  return l;
+}
+// O que há de ciclo no dia: doses anotadas e, hoje, as que faltam.
+function dosesCiclo(dia) {
+  const l = db.aplicacoes.filter(a => a.data === dia).map(a => ({ t: achar('tratamentos', a.trat), feita: a })).filter(x => x.t);
+  return dia === hoje() ? l.concat(porProxima().filter(t => proximaDose(t) <= dia).map(t => ({ t }))) : l;
+}
+const linhaDoseCiclo = ({ t, feita: a }) => `<button class="linha" data-act="aplicacao" ${a ? `data-id="${esc(a.id)}"` : `data-trat="${esc(t.id)}"`} aria-pressed="${!!a}"><span class="txt"><b>${esc(t.nome)}</b><small>${esc(a ? juntar(comUn(t, a.dose), a.hora && `às ${a.hora}`, a.local) : juntar(comUn(t, doseDe(t)), quandoSera(proximaDose(t))))}</small></span><span class="marca">${icone('ok')}</span></button>`;
+
+const NO_ANEL = 28;
+function relogio() {
+  const ini = db.tratamentos.map(t => t.inicio).sort()[0], dia = diasEntre(ini, hoje()), volta = Math.max(0, Math.floor(dia / NO_ANEL)), de = volta * NO_ANEL;
+  const marcas = {}, por = (d, t, estado) => { (marcas[d] ||= []).push({ t, estado }); };
+  for (const t of db.tratamentos) {
+    aplicacoesDe(t).forEach(a => por(a.data, t, 'feita'));
+    previstas(t, mais(ini, de + NO_ANEL - 1)).forEach(p => por(p.data, t, p.data < hoje() ? 'atrasada' : 'prevista'));
+  }
+  let pontos = '';
+  for (let n = 0; n < NO_ANEL; n++) {
+    const d = mais(ini, de + n), a = n / NO_ANEL * 2 * Math.PI, x = (160 + 138 * Math.sin(a)).toFixed(1), y = (160 - 138 * Math.cos(a)).toFixed(1), ms = marcas[d] || [], eh = d === hoje(), R = eh ? 13 : 9;
+    const cheio = m => `fill="${m.estado === 'feita' ? corTrat(m.t) : 'var(--fundo)'}" stroke="${corTrat(m.t)}" stroke-width="3"`;
+    pontos += `<g transform="translate(${x} ${y})">${eh ? '<circle r="19" fill="none" stroke="var(--tinta)" stroke-width="3"/>' : ''}${ms.length > 1
+      ? `<path d="M0 ${-R}A${R} ${R} 0 0 0 0 ${R}z" ${cheio(ms[0])}/><path d="M0 ${-R}A${R} ${R} 0 0 1 0 ${R}z" ${cheio(ms[1])}/>` : ms.length ? `<circle r="${R}" ${cheio(ms[0])}/>` : `<circle r="${eh ? 13 : 7}" fill="var(--ponto)"/>`}</g>`;
+  }
+  const t = porProxima()[0], d = t && proximaDose(t), atraso = t && d < hoje(), falta = t && Math.abs(diasEntre(hoje(), d));
+  return `<h2 class="dia-ciclo">${dia < 0 ? `Começa em ${curta(ini)}` : `Dia ${dia}<span> / ${de + NO_ANEL}</span>`}</h2>
+    <div class="anel"><svg viewBox="0 0 320 320" role="img" aria-label="Relógio do ciclo, dias ${de} a ${de + NO_ANEL - 1}">${pontos}</svg><div class="centro">${t ? `<span>${atraso ? 'Dose atrasada há' : falta ? 'Próxima dose em' : 'Próxima dose'}</span><b>${falta ? `${falta} ${falta === 1 ? 'dia' : 'dias'}` : 'Hoje'}</b><span>${esc(t.nome)}<br>${comUn(t, doseDe(t))}</span><button class="botao" data-act="aplicacao" data-trat="${esc(t.id)}">Anotar dose</button>` : '<span>Plano concluído</span>'}</div></div>
+    <p class="leg-ciclo">${db.tratamentos.map(t => `<span><i style="background:${corTrat(t)}"></i>${esc(t.nome)}</span>`).join('')}<span><i class="vazado"></i>Dose prevista</span></p>`;
+}
+const DIAS_SEM = ['todo domingo', 'toda segunda', 'toda terça', 'toda quarta', 'toda quinta', 'toda sexta', 'todo sábado'];
+function cartaoTrat(t) {
+  const feitas = aplicacoesDe(t), n = feitas.length, fase = faseDa(t, n), u = feitas.at(-1), prev = previstas(t, mais(hoje(), 900));
+  let antes = 0;
+  return `<section class="plano trat"><div class="plano-topo" style="background:${corTrat(t)}"><span class="nome-dia"><small>${semanal(t) ? DIAS_SEM[t.semana] : `a cada ${t.cada} dias`}</small><b>${esc(t.nome)}</b></span><button class="editar" data-act="tratamento" data-id="${esc(t.id)}" aria-label="Editar ${esc(t.nome)}">${icone('lapis')}</button></div>
+    <dl>${emCurso(t) ? `<div><dt>Próxima dose<small>${SEM[deIso(proximaDose(t)).getDay()]}, ${curta(proximaDose(t))}, ${quandoSera(proximaDose(t))}</small></dt><dd>${comUn(t, doseDe(t))}</dd></div>` : '<div><dt>Plano concluído</dt></div>'}
+    ${u ? `<div><dt>Última dose<small>${esc(juntar(curta(u.data), u.hora, u.local))}</small></dt><dd>${comUn(t, u.dose)}</dd></div>` : ''}</dl>
+    ${t.fases.length > 1 ? `<h3>Etapas</h3><ol class="etapas">${t.fases.map((f, i) => {
+      const tomadas = Math.max(0, Math.min(f.vezes || Infinity, n - antes)); antes += f.vezes || 0;
+      const p = prev.find(x => x.fase === i);
+      return `<li class="${i === fase ? 'atual' : ''}"><b>${comUn(t, f.dose)}</b><span>${f.vezes ? `${tomadas} de ${f.vezes} doses` : 'contínua'}</span><small>${fase < 0 || i < fase ? 'concluída' : i === fase ? 'agora' : p ? `em ${curta(p.data)}` : ''}</small></li>`;
+    }).join('')}</ol><p class="nota">Etapas do plano que você informou. Confirme cada aumento com quem prescreveu.</p>` : ''}
+    <button class="ex-mais" data-act="aplicacao" data-trat="${esc(t.id)}">Anotar dose</button></section>`;
+}
+function telaCiclo() {
+  const l = db.tratamentos, hist = [...db.aplicacoes].filter(a => achar('tratamentos', a.trat)).sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora));
+  return `${cabecalho('Ciclo', 'saude')}<div class="corpo">${l.length ? `${relogio()}<button class="botao" data-ir="saude/diario">Registro de hoje</button><div class="trats">${l.map(cartaoTrat).join('')}</div>`
+    : '<p class="vazio">Cadastre um tratamento com dose a cada alguns dias ou toda semana. O relógio mostra o dia em que você está e quando é a próxima dose.</p>'}
+    <button class="botao claro" data-act="tratamento">Novo tratamento</button><button class="botao claro" data-act="colar-trat">Colar um plano</button>
+    ${l.some(emCurso) ? '<button class="botao claro" data-act="lembretes-ciclo">Criar lembretes no Calendário</button><p class="dica">Cria um alarme para cada dose prevista. Se uma dose atrasar ou o plano mudar, ajuste no Calendário também.</p>' : ''}
+    ${hist.length ? `<section style="margin-top:20px"><h2>Doses anotadas</h2><div class="lista">${hist.map(a => { const t = achar('tratamentos', a.trat); return linha('aplicacao', a.id, t.nome, juntar(comUn(t, a.dose), curta(a.data), a.hora, a.local, a.obs)); }).join('')}</div></section>` : ''}
+    ${db.ciclos.length ? `<section><h2>Períodos</h2><div class="lista">${db.ciclos.map(c => linhaCiclo(c)).join('')}</div></section>` : ''}</div>`;
+}
+
+/* Registro do dia: sintomas em db.sintomas[dia] = [chaves]. */
+const SINTOMAS = {
+  Corpo: { nausea: ['Náusea', '<circle cx="12" cy="12" r="9"/><path d="M8 9.500l2 1M16 9.500l-2 1M7.500 16c1.500-2 3 1 4.500-.5s3 1.500 4.500-.5"/>'], apetite: ['Pouco apetite', '<path d="M7 3v7a2.500 2.500 0 0 0 5 0V3M9.500 3v18M17 21v-8c-2 0-2.500-2-2.500-5s1-5 2.500-5z"/>'], cansaco: ['Cansaço', '<rect x="3" y="8" width="16" height="9" rx="2"/><path d="M21.500 11v3M6 11v3"/>'], inchaco: ['Inchaço', '<path d="M12 15.500c-4 0-6-3-6-6.500a6 6 0 0 1 12 0c0 3.500-2 6.500-6 6.500zM12 15.500c0 2-1.500 2.500 0 6"/>'], cabeca: ['Dor de cabeça', '<path d="M13 2L5 13h6l-1 9 9-12h-6z"/>'], intestino: ['Intestino preso', '<path d="M5 5h10a4 4 0 0 1 0 7H9a3.500 3.500 0 0 0 0 7h10"/>'], acne: ['Acne', '<circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="11" r="1"/><circle cx="10" cy="15" r="1"/>'], local: ['Dor no local', '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1.500v4M12 18.500v4M1.500 12h4M18.500 12h4"/>'] },
+  Humor: { feliz: ['Feliz', '<circle cx="12" cy="12" r="9"/><path d="M8.500 9.500v.5M15.500 9.500v.5M8 14.500c2 2.500 6 2.500 8 0"/>'], energia: ['Com energia', '<circle cx="12" cy="12" r="4"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2 2M16.700 16.700l2 2M18.700 5.300l-2 2M7.300 16.700l-2 2"/>'], estresse: ['Estresse', '<circle cx="12" cy="12" r="9"/><path d="M7.500 8.500l3 1.500M16.500 8.500l-3 1.500M8 16h8M10 14.500v3M14 14.500v3"/>'], irritado: ['Irritação', '<path d="M12 3s6.500 5 6.500 11.500a6.500 6.500 0 0 1-13 0c0-2.500 1-4 2-5.500.5 2 1.500 2.500 2 2.500C9.500 8 12 6 12 3z"/>'], ansioso: ['Ansiedade', '<path d="M2 12h4l2-6 4 13 3-10 2 3h5"/>'], triste: ['Tristeza', '<circle cx="12" cy="12" r="9"/><path d="M8.500 9.500v.5M15.500 9.500v.5M8 16.500c2-2.500 6-2.500 8 0"/>'] },
+  Sono: { dormiubem: ['Dormi bem', '<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>'], dormiumal: ['Dormi mal', '<path d="M4 6h6l-6 7h6M13 11h6l-6 8h6"/>'] }
+};
+function telaDiario() {
+  const tem = db.sintomas[diaSel] || [], ds = dosesCiclo(diaSel);
+  return `${cabecalho(diaSel === hoje() ? 'Hoje' : curta(diaSel), 'saude/ciclos')}<div class="corpo">${faixaDias(d => { const n = (db.sintomas[d] || []).length + db.aplicacoes.filter(a => a.data === d).length; return [n ? 'tudo' : '', `${n} registros`]; })}
+    <section><h2>Dose</h2>${ds.length ? `<div class="lista">${ds.map(linhaDoseCiclo).join('')}</div>` : '<p class="vazio">Nenhuma dose neste dia.</p>'}</section>
+    ${Object.entries(SINTOMAS).map(([g, l]) => `<section><h2>${g}</h2><div class="sintomas">${Object.entries(l).map(([k, [n, d]]) => `<button data-act="sintoma" data-k="${k}" aria-pressed="${tem.includes(k)}"><i><svg class="icone" viewBox="0 0 24 24" aria-hidden="true">${d}</svg></i>${n}</button>`).join('')}</div></section>`).join('')}</div>`;
+}
+
+const LOCAIS = ['Abdômen direito', 'Abdômen esquerdo', 'Coxa direita', 'Coxa esquerda', 'Glúteo direito', 'Glúteo esquerdo', 'Braço direito', 'Braço esquerdo'];
+const numero = v => String(v ?? '').replace('.', ',');
+function formAplicacao(a, tid) {
+  if (!db.tratamentos.length) { folha.close(); location.hash = 'saude/ciclos'; return avisar('Cadastre um tratamento primeiro.'); }
+  const t0 = achar('tratamentos', a?.trat || tid) || porProxima()[0] || db.tratamentos[0], u = !a && aplicacoesDe(t0).at(-1);
+  abrir(a ? 'Editar dose' : 'Anotar dose', `<label>Tratamento<select name="trat">${db.tratamentos.map(t => `<option value="${esc(t.id)}" ${t === t0 ? 'selected' : ''}>${esc(t.nome)}</option>`).join('')}</select></label>
+    ${campo(`Dose (<span id="un-dose">${esc(t0.un)}</span>)`, 'dose', numero(a ? a.dose : doseDe(t0)), 'inputmode="decimal" required')}
+    <div class="dupla">${campo('Dia', 'data', a?.data || diaSel, 'type="date" required')}${campo('Horário', 'hora', a ? a.hora : diaSel === hoje() ? agora() : '', 'type="time"')}</div>
+    <label>Local da aplicação<select name="local"><option value="">Não informar</option>${LOCAIS.map(x => `<option ${x === a?.local ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+    ${u?.local ? `<p class="dica">Última aplicação: ${esc(u.local)}</p>` : ''}${obs(a?.obs)}`,
+  f => {
+    const dose = decimal(val(f, 'dose')), trat = val(f, 'trat'), data = val(f, 'data');
+    if (!(dose > 0)) return erro('Confira a dose. Exemplo: 0,5');
+    if (data > hoje()) return erro('Anote a dose só depois de tomar. O dia não pode ser no futuro.');
+    if (db.aplicacoes.some(x => x !== a && x.trat === trat && x.data === data) && !confirm('Já existe uma dose deste tratamento neste dia. Anotar outra?')) return false;
+    gravar('aplicacoes', a, { trat, dose, data, hora: val(f, 'hora'), local: val(f, 'local'), obs: val(f, 'obs') });
+  }, a && (() => { if (!confirm(`Apagar a dose de ${curta(a.data)}?`)) return false; db.aplicacoes = db.aplicacoes.filter(x => x !== a); }));
+}
+const htmlFase = (f = {}) => `<div class="item"><div class="dupla"><label>Dose<input data-f="dose" value="${esc(numero(f.dose))}" inputmode="decimal" autocomplete="off"></label><label>Quantas doses<input data-f="vezes" value="${esc(f.vezes || '')}" type="number" min="1" inputmode="numeric" placeholder="Sem fim"></label></div><button type="button" class="tirar" data-act="tirar-res">Remover etapa</button></div>`;
+function formTratamento(t) {
+  const n = t ? aplicacoesDe(t).length : 0;
+  abrir(t ? 'Editar tratamento' : 'Novo tratamento', `${campo('Nome', 'nome', t?.nome, 'required')}
+    <label>Frequência<select name="freq"><option value="">A cada alguns dias</option>${DIAS_SEM.map((d, i) => `<option value="${i}" ${t?.semana === i ? 'selected' : ''}>${d[0].toUpperCase() + d.slice(1)}</option>`).join('')}</select></label>
+    <div class="dupla"><span id="campo-cada" ${t && semanal(t) ? 'hidden' : ''}>${campo('A cada (dias)', 'cada', t?.cada || '', 'type="number" min="1" max="365" inputmode="numeric"')}</span>${campo('Unidade', 'un', t?.un || 'ml', 'required')}</div>
+    <div class="dupla">${campo('Primeiro dia', 'inicio', t?.inicio || hoje(), 'type="date" required')}${campo('Horário do lembrete', 'hora', t?.hora || '09:00', 'type="time" required')}</div>
+    <div class="campo">Etapas da dose<div id="fases" style="margin-top:6px">${(t?.fases || [{}]).map(htmlFase).join('')}</div><button type="button" class="link" data-act="mais-fase">Adicionar etapa</button></div>
+    <p class="dica" style="margin-bottom:14px">Deixe "Quantas doses" em branco na última etapa se ela não tiver fim.</p>${obs(t?.obs)}`,
+  f => {
+    const fases = $$('#fases .item', f).map(d => ({ dose: decimal($('[data-f=dose]', d).value), vezes: Number($('[data-f=vezes]', d).value) || 0 })), sem = val(f, 'freq'), cada = Number(val(f, 'cada'));
+    if (!fases.length || fases.some(x => !(x.dose > 0))) return erro('Preencha a dose de cada etapa. Exemplo: 0,5');
+    if (fases.slice(0, -1).some(x => !x.vezes)) return erro('Só a última etapa pode ficar sem quantidade de doses.');
+    if (sem === '' && !(cada > 0)) return erro('Informe de quantos em quantos dias.');
+    gravar('tratamentos', t, { nome: val(f, 'nome'), un: val(f, 'un'), inicio: val(f, 'inicio'), hora: val(f, 'hora'), cada: sem === '' ? cada : 0, semana: sem === '' ? null : Number(sem), fases, obs: val(f, 'obs') });
+  }, t && (() => {
+    if (!confirm(`Apagar "${t.nome}"${n ? ` e ${n === 1 ? 'a dose anotada' : `as ${n} doses anotadas`}` : ''}?`)) return false;
+    db.tratamentos = db.tratamentos.filter(x => x !== t); db.aplicacoes = db.aplicacoes.filter(a => a.trat !== t.id);
+  }));
+}
+// nome; a cada N dias ou toda quarta; 0,5 ml x3, 0,75 ml; início dd/mm/aaaa; tomada dd/mm/aaaa
+function lerPlano(texto) {
+  const data = x => { const m = x.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (!m) return; const d = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; return iso(deIso(d)) === d ? d : undefined; };
+  return texto.split('\n').map(x => x.trim()).filter(Boolean).map(linha => {
+    const [nome, freq = '', etapas = '', ...resto] = linha.split(';').map(x => x.trim()), q = semAcento(freq);
+    const cada = Number(q.match(/^a cada (\d+) dias?$/)?.[1] || 0), semana = DIAS_SEM.findIndex(d => semAcento(d) === q.replace('-feira', ''));
+    let un = '';
+    const fases = etapas.split(/,\s+/).map(e => { const m = e.match(/^(\d+(?:[.,]\d+)?)\s*([a-zµ]+)(?:\s+x\s*(\d+))?$/i); if (!m || (un && un !== m[2])) throw linha; un = m[2]; return { dose: decimal(m[1]), vezes: Number(m[3]) || 0 }; });
+    const ini = resto.find(x => semAcento(x).startsWith('inicio')), tom = resto.filter(x => semAcento(x).startsWith('tomada'));
+    const inicio = ini && data(ini), tomadas = tom.map(data);
+    if (!nome || (!cada && semana < 0) || fases.some((x, i) => !(x.dose > 0) || (!x.vezes && i < fases.length - 1)) || !inicio || tomadas.some(d => !d || d > hoje()) || resto.length !== tom.length + 1) throw linha;
+    return { t: { id: novoId(), nome, un, inicio, hora: '09:00', cada, semana: cada ? null : semana, fases, obs: '' }, tomadas };
+  });
+}
+function formColarPlano() {
+  abrir('Colar um plano', `<p class="dica">Uma linha por tratamento. Exemplo:<br>Vitamina; toda segunda; 1 ml x4, 2 ml; início 05/01/2026; tomada 05/01/2026</p>
+    <label>Plano<textarea name="lista" rows="7" required></textarea></label>`, f => {
+    let l; try { l = lerPlano(val(f, 'lista')); } catch (x) { if (typeof x !== 'string') throw x; return erro(`Não entendi esta linha:\n${x}`); }
+    const novos = l.filter(x => !db.tratamentos.some(t => semAcento(t.nome) === semAcento(x.t.nome)));
+    if (!novos.length) return erro('Esses tratamentos já estão cadastrados.');
+    for (const { t, tomadas } of novos) {
+      db.tratamentos.push(t);
+      tomadas.forEach((data, n) => db.aplicacoes.push({ id: novoId(), trat: t.id, data, hora: '', dose: doseDe(t, n) ?? t.fases.at(-1).dose, local: '', obs: '' }));
+    }
+    avisar(`${novos.length} ${novos.length === 1 ? 'tratamento adicionado' : 'tratamentos adicionados'}`);
+  });
+}
+// Uma sequência de alarmes por etapa, cada uma com a sua dose.
+function icsCiclo() {
+  const ev = [];
+  for (const t of db.tratamentos.filter(emCurso)) {
+    const p = previstas(t, mais(hoje(), 1500));
+    t.fases.forEach((f, i) => {
+      const l = p.filter(x => x.fase === i && x.data >= hoje()); if (!l.length) return;
+      ev.push({ uid: `${t.id}-${i}`, ini: l[0].data, hora: t.hora, regra: `FREQ=DAILY;INTERVAL=${semanal(t) ? 7 : t.cada}${f.vezes ? `;COUNT=${l.length}` : ''}`, titulo: juntar(t.nome, comUn(t, f.dose)) });
+    });
+  }
+  return ev;
 }
 
 /* ---------- evolução ---------- */
@@ -803,7 +972,7 @@ function formLocal() {
 }
 function escolherNovo() {
   folha.innerHTML = `<form><div class="folha-topo"><h2 id="folha-titulo">Adicionar</h2><button type="button" class="link" data-act="fechar">Cancelar</button></div>
-    <div class="lista">${[['compromisso', 'Compromisso'], ['item', 'Medicamento', 'med'], ['item', 'Suplemento', 'sup'], ['treino', 'Treino'], ['cardio', 'Cardio'], ['ciclo', 'Ciclo'], ['caloria', 'Alimento (calorias)'], ['medida', 'Peso e medidas'], ['glicemia', 'Glicemia capilar'], ['exame', 'Exame']]
+    <div class="lista">${[['compromisso', 'Compromisso'], ['item', 'Medicamento', 'med'], ['item', 'Suplemento', 'sup'], ['treino', 'Treino'], ['cardio', 'Cardio'], ['aplicacao', 'Dose do ciclo'], ['caloria', 'Alimento (calorias)'], ['medida', 'Peso e medidas'], ['glicemia', 'Glicemia capilar'], ['exame', 'Exame']]
     .map(([a, n, t]) => `<button type="button" class="linha" data-act="${a}" ${t ? `data-tipo="${t}"` : ''}><b>${n}</b></button>`).join('')}</div></form>`;
   folha.showModal();
 }
@@ -1006,7 +1175,7 @@ async function entregar(nome, tipo, texto) {
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 
-function gerarIcs(itens) {
+function gerarIcs(itens, eventos = []) {
   const DIA = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'], limpo = s => String(s).replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, '\\n');
   const carimbo = new Date().toISOString().replace(/[-:]|\.\d+/g, ''), l = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Darleguia//PT-BR', 'CALSCALE:GREGORIAN'];
   for (const i of itens) {
@@ -1022,6 +1191,8 @@ function gerarIcs(itens) {
         `SUMMARY:${limpo(juntar(i.nome, i.dose))}`, 'TRANSP:TRANSPARENT', 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${limpo(i.nome)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
     }
   }
+  for (const e of eventos) l.push('BEGIN:VEVENT', `UID:${e.uid}@darleguia`, `DTSTAMP:${carimbo}`, `DTSTART:${e.ini.replaceAll('-', '')}T${e.hora.replace(':', '')}00`, 'DURATION:PT10M', `RRULE:${e.regra}`,
+    `SUMMARY:${limpo(e.titulo)}`, 'TRANSP:TRANSPARENT', 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${limpo(e.titulo)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
   return l.includes('BEGIN:VEVENT') ? [...l, 'END:VCALENDAR', ''].join('\r\n') : '';
 }
 
@@ -1115,6 +1286,16 @@ const ACOES = {
   tirar: b => b.closest('.item').remove(),
   'tirar-hora': b => b.closest('.item-hora').remove(),
   'colar-med': formColar,
+  'colar-trat': formColarPlano,
+  tratamento: b => formTratamento(achar('tratamentos', b.dataset.id)),
+  aplicacao: b => formAplicacao(achar('aplicacoes', b.dataset.id), b.dataset.trat),
+  'mais-fase': () => { $('#fases').insertAdjacentHTML('beforeend', htmlFase()); $('#fases .item:last-child input').focus(); },
+  'lembretes-ciclo': () => { const t = gerarIcs([], icsCiclo()); t ? entregar('darleguia-ciclo.ics', 'text/calendar', t) : avisar('Nenhuma dose prevista.'); },
+  sintoma: b => {
+    const l = db.sintomas[diaSel] || [], k = b.dataset.k, n = l.includes(k) ? l.filter(x => x !== k) : [...l, k];
+    if (n.length) db.sintomas[diaSel] = n; else delete db.sintomas[diaSel];
+    salvar(); desenhar(); $(`[data-k="${k}"]`)?.focus({ preventScroll: true });
+  },
   lembretes: b => {
     const t = gerarIcs(db.itens.filter(i => b.dataset.id ? i.id === b.dataset.id : i.tipo === b.dataset.tipo));
     t ? entregar('darleguia-lembretes.ics', 'text/calendar', t) : avisar('Nenhum horário ativo para lembrar.');
@@ -1139,7 +1320,10 @@ folha.addEventListener('submit', e => {
   salvar(); folha.close(); desenhar();
 });
 folha.addEventListener('input', e => {
-  const f = e.target.form, d = $('#distancia', folha); if (!d) return;
+  const f = e.target.form, d = $('#distancia', folha);
+  if (e.target.name === 'freq') $('#campo-cada').hidden = e.target.value !== '';
+  if (e.target.name === 'trat') { const t = achar('tratamentos', e.target.value); $('#un-dose').textContent = t.un; f.elements.dose.value = numero(doseDe(t)); }
+  if (!d) return;
   if (e.target.name === 'tipo') {
     const quer = COM_DISTANCIA.includes(semAcento(e.target.value));
     if (quer && !f.elements.km) d.innerHTML = camposDistancia({ min: f.elements.min.value });
