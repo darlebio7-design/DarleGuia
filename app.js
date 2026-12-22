@@ -1,18 +1,18 @@
 'use strict';
 /* ---------- dados (ficam só neste aparelho) ---------- */
 const CHAVE = 'darleguia';
-const VAZIO = { versao: 1, treinos: [], cardios: [], itens: [], ciclos: [], feitos: {} };
+const VAZIO = { versao: 1, treinos: [], cardios: [], itens: [], ciclos: [], compromissos: [], feitos: {} };
 
 function valido(d) {
   return d && typeof d === 'object' && ['treinos', 'cardios', 'itens', 'ciclos'].every(k => Array.isArray(d[k])) &&
-    d.feitos && typeof d.feitos === 'object' && (d.ocultos === undefined || Array.isArray(d.ocultos)) &&
+    d.feitos && typeof d.feitos === 'object' && ['ocultos', 'compromissos'].every(k => d[k] === undefined || Array.isArray(d[k])) &&
     d.treinos.every(t => Array.isArray(t.dias) && Array.isArray(t.exercicios)) &&
     d.itens.every(i => Array.isArray(i.dias) && Array.isArray(i.horarios));
 }
 let db = structuredClone(VAZIO);
 try {
   const lido = JSON.parse(localStorage.getItem(CHAVE));
-  if (valido(lido)) db = lido;
+  if (valido(lido)) db = { ...db, ...lido };
   else if (lido) localStorage.setItem(CHAVE + '-copia', JSON.stringify(lido));
 } catch { /* começa vazio */ }
 
@@ -48,6 +48,7 @@ const TRACOS = {
   trabalho: '<rect x="2.500" y="7" width="19" height="13" rx="2"/><path d="M8.500 7V5a1.500 1.500 0 0 1 1.500-1.500h4A1.500 1.500 0 0 1 15.500 5v2M2.500 11.500c3 1.700 5.500 2.300 8 2.400M21.500 11.500c-3 1.700-5.500 2.300-8 2.400M10.500 12.500h3v3h-3z"/>',
   outros: '<rect x="3" y="3" width="7" height="7" rx="1.500"/><rect x="14" y="3" width="7" height="7" rx="1.500"/><rect x="3" y="14" width="7" height="7" rx="1.500"/><path d="M17.500 14v7M14 17.500h7"/>',
   pino: '<path d="M12 21.500c-4.500-5-7-8.300-7-11.500a7 7 0 0 1 14 0c0 3.200-2.500 6.500-7 11.500z"/><circle cx="12" cy="10" r="2.500"/>',
+  bandeira: '<path d="M5 21.500V3.500h13l-3 4.500 3 4.500H5"/>',
   ok: '<path d="M5 12.5l5 5 9-11"/>'
 };
 const icone = n => `<svg class="icone" viewBox="0 0 24 24" aria-hidden="true">${TRACOS[n]}</svg>`;
@@ -82,20 +83,23 @@ const ABAS = [['hoje', 'Hoje'], ['treinos', 'Treinos'], ['cardio', 'Cardio'], ['
 // Ordem alfabética, com Outros sempre por último.
 const TOPICOS = [['agenda', 'Agenda'], ['entretenimento', 'Entretenimento'], ['estudo', 'Estudo'], ['financas', 'Finanças'],
   ['noticias', 'Notícias'], ['saude', 'Saúde'], ['trabalho', 'Trabalho'], ['outros', 'Outros']];
-const PRONTOS = { saude: 'saude/hoje' };
+const PRONTOS = { saude: 'saude/hoje', agenda: 'agenda' };
+const RESUMO = {
+  saude: () => pendentes() ? `${pendentes()} para hoje` : 'Tudo em dia',
+  agenda: () => { const n = db.compromissos.filter(c => c.data === hoje() && !c.feito).length; return n ? `${n} para hoje` : 'Nada para hoje'; }
+};
 const visiveis = () => TOPICOS.filter(([k]) => !(db.ocultos || []).includes(k));
 const pendentes = () => tarefas(hoje()).filter(c => !feito(hoje(), c)).length;
-const saudacao = () => { const h = new Date().getHours(); return h >= 5 && h < 12 ? 'Bom dia' : h >= 12 && h < 18 ? 'Boa tarde' : 'Boa noite'; };
+const saudacao = () => { const h = new Date().getHours(); return h >= 5 && h < 12 ? 'Bom Dia' : h >= 12 && h < 18 ? 'Boa Tarde' : 'Boa Noite'; };
 const cabecalho = titulo => `<header class="cab"><button class="volta" data-ir="" aria-label="Voltar ao menu"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>${titulo}</h1></header>`;
 const dataHora = () => `${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })} · ${agora()}`;
 
 function telaInicio(aba) {
-  const n = pendentes();
   const topo = `<header class="cab inicio"><h1>${saudacao()}${db.nome ? `, ${esc(db.nome)}` : '!'}</h1><p id="relogio">${dataHora()}</p>
     <button class="local" data-act="local">${icone('pino')}<span>${esc(db.local?.nome || 'Definir localização')}</span></button></header>`;
   const ts = visiveis();
   const grade = ts.map(([k, t]) => PRONTOS[k]
-    ? `<button data-ir="${PRONTOS[k]}">${icone(k)}<b>${t}</b><span>${n ? `${n} para hoje` : 'Tudo em dia'}</span></button>`
+    ? `<button data-ir="${PRONTOS[k]}">${icone(k)}<b>${t}</b><span>${RESUMO[k]()}</span></button>`
     : `<button data-act="breve" data-nome="${t}">${icone(k)}<b>${t}</b><span>Em breve</span></button>`).join('') + (ts.length % 2 ? '<div></div>' : '');
   return `${topo}<div class="corpo">
   <nav class="duo" aria-label="Página inicial"><button data-ir="" aria-current="${!aba}">Menu</button><button data-ir="hoje" aria-current="${!!aba}">Hoje</button></nav>
@@ -179,6 +183,48 @@ function abaCiclos() {
     <button class="botao" data-act="ciclo">Novo ciclo</button></section>`;
 }
 
+/* ---------- agenda ---------- */
+let mesVisto = hoje().slice(0, 7);
+const nomeTopico = k => TOPICOS.find(t => t[0] === k)?.[1] || 'Outros';
+const iconeTopico = k => icone(TOPICOS.some(t => t[0] === k) ? k : 'outros');
+// Prioritários sempre primeiro; depois, por dia e horário.
+const porOrdem = (a, b) => (b.prioridade ? 1 : 0) - (a.prioridade ? 1 : 0) || (a.data + a.hora).localeCompare(b.data + b.hora);
+
+function linhaCompromisso(c, comData) {
+  const data = comData && `${SEM[deIso(c.data).getDay()]}, ${curta(c.data)}`;
+  return `<div class="linha comp ${c.feito ? 'feito' : ''}"><button class="abre" data-act="compromisso" data-id="${esc(c.id)}">${iconeTopico(c.tipo)}
+    <span class="txt"><b>${esc(c.nome)}</b><small>${esc(juntar(data, c.hora || 'dia todo', nomeTopico(c.tipo)))}</small>${c.prioridade ? `<small class="prio">${icone('bandeira')}Prioritário</small>` : ''}</span></button>
+    <button class="checa" data-act="concluir" data-id="${esc(c.id)}" aria-pressed="${!!c.feito}" aria-label="Marcar ${esc(c.nome)} como feito"><span class="marca">${icone('ok')}</span></button></div>`;
+}
+function calendario() {
+  const pri = deIso(mesVisto + '-01'), mes = pri.getMonth(), ini = somar(pri, -pri.getDay());
+  const semanas = Math.ceil((pri.getDay() + new Date(pri.getFullYear(), mes + 1, 0).getDate()) / 7);
+  let dias = '';
+  for (let n = 0; n < semanas * 7; n++) {
+    const d = somar(ini, n), k = iso(d), cs = db.compromissos.filter(c => c.data === k), falta = cs.filter(c => !c.feito);
+    const ponto = falta.some(c => c.prioridade) ? 'p-prio' : falta.length ? 'p-tem' : cs.length ? 'p-ok' : '';
+    dias += `<button class="${d.getMonth() === mes ? '' : 'fora'} ${k === hoje() ? 'eh-hoje' : ''} ${ponto}" data-act="dia" data-dia="${k}" aria-pressed="${k === diaSel}"
+      aria-label="${d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}${cs.length ? `, compromissos: ${cs.length}` : ''}"><span>${d.getDate()}</span><i></i></button>`;
+  }
+  const seta = (n, nome, p) => `<button data-act="mes" data-n="${n}" aria-label="${nome}"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg></button>`;
+  return `<div class="cal"><div class="cal-topo">${seta(-1, 'Mês anterior', 'M15 5l-7 7 7 7')}<h2>${pri.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</h2>${seta(1, 'Próximo mês', 'M9 5l7 7-7 7')}</div>
+    <div class="cal-grade" aria-hidden="true">${SEM.map(x => `<small>${x}</small>`).join('')}</div><div class="cal-grade">${dias}</div></div>`;
+}
+function telaAgenda() {
+  const h = hoje(), l = [...db.compromissos].sort(porOrdem);
+  const lista = (cs, comData) => `<div class="lista">${cs.map(c => linhaCompromisso(c, comData)).join('')}</div>`;
+  const doDia = l.filter(c => c.data === diaSel), outros = l.filter(c => c.data !== diaSel);
+  const atrasados = outros.filter(c => c.data < h && !c.feito), proximos = outros.filter(c => c.data >= h);
+  const titulo = diaSel === h ? 'Compromissos de hoje' : deIso(diaSel).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const longe = diaSel !== h || mesVisto !== h.slice(0, 7);
+  return `${cabecalho('Agenda')}<div class="corpo">${calendario()}
+  <section><div class="titulo"><h2>${titulo}</h2>${longe ? '<button class="link" data-act="ir-hoje">Voltar para hoje</button>' : ''}</div>
+    ${doDia.length ? lista(doDia) : '<p class="vazio">Nenhum compromisso neste dia.</p>'}
+    <button class="botao" data-act="compromisso">Novo compromisso</button></section>
+  ${atrasados.length ? `<section><h2>Não concluídos de dias anteriores</h2>${lista(atrasados, true)}</section>` : ''}
+  ${proximos.length ? `<section><h2>Próximos compromissos</h2>${lista(proximos, true)}</section>` : ''}</div>`;
+}
+
 function telaAjustes() {
   return `${cabecalho('Ajustes')}<div class="corpo">
   <section><h2>Seu nome</h2><div class="lista"><button class="linha" data-act="nome"><span class="txt"><b>${esc(db.nome || 'Colocar nome')}</b><small>Aparece na saudação da página inicial</small></span></button></div></section>
@@ -190,7 +236,7 @@ function telaAjustes() {
 
 function desenhar() {
   const [tela, aba] = location.hash.slice(1).split('/');
-  $('#app').innerHTML = tela === 'saude' ? telaSaude(ABAS.some(a => a[0] === aba) ? aba : 'hoje') : tela === 'ajustes' ? telaAjustes() : telaInicio(tela === 'hoje');
+  $('#app').innerHTML = tela === 'saude' ? telaSaude(ABAS.some(a => a[0] === aba) ? aba : 'hoje') : tela === 'agenda' ? telaAgenda() : tela === 'ajustes' ? telaAjustes() : telaInicio(tela === 'hoje');
   const n = pendentes();
   $('#conta').textContent = n || '';
   $('#sino').setAttribute('aria-label', n ? `${n} pendentes hoje` : 'Nada pendente hoje');
@@ -264,9 +310,24 @@ function formLocal() {
 }
 function escolherNovo() {
   folha.innerHTML = `<form><div class="folha-topo"><h2 id="folha-titulo">Adicionar</h2><button type="button" class="link" data-act="fechar">Cancelar</button></div>
-    <div class="lista">${[['item', 'Medicamento', 'med'], ['item', 'Suplemento', 'sup'], ['treino', 'Treino'], ['cardio', 'Cardio'], ['ciclo', 'Ciclo']]
+    <div class="lista">${[['compromisso', 'Compromisso'], ['item', 'Medicamento', 'med'], ['item', 'Suplemento', 'sup'], ['treino', 'Treino'], ['cardio', 'Cardio'], ['ciclo', 'Ciclo']]
     .map(([a, n, t]) => `<button type="button" class="linha" data-act="${a}" ${t ? `data-tipo="${t}"` : ''}><b>${n}</b></button>`).join('')}</div></form>`;
   folha.showModal();
+}
+function formCompromisso(c) {
+  const tipo = c?.tipo || 'agenda';
+  abrir(c ? 'Editar compromisso' : 'Novo compromisso', `${campo('Compromisso', 'nome', c?.nome, 'required maxlength="120"')}
+    <div class="dupla">${campo('Data', 'data', c?.data || diaSel, 'type="date" required')}${campo('Horário', 'hora', c?.hora, 'type="time"')}</div>
+    <p class="dica" style="margin:-8px 0 16px">Sem horário, vale para o dia todo.</p>
+    <label class="chave prioridade"><input type="checkbox" name="prioridade" ${c?.prioridade ? 'checked' : ''}>${icone('bandeira')}Prioritário</label>
+    <div class="campo" role="radiogroup" aria-label="Tipo">Tipo<div class="tipos">${TOPICOS.map(([k, t]) => `<label><input type="radio" name="tipo" value="${k}" ${k === tipo ? 'checked' : ''}><span>${icone(k)}${t}</span></label>`).join('')}</div></div>
+    ${obs(c?.obs)}`,
+  f => {
+    const data = val(f, 'data');
+    gravar('compromissos', c, { nome: val(f, 'nome'), data, hora: val(f, 'hora'), tipo: f.elements.tipo.value, prioridade: f.elements.prioridade.checked, obs: val(f, 'obs') });
+    if (location.hash === '#agenda') { diaSel = data; mesVisto = data.slice(0, 7); }
+    else avisar('Compromisso salvo na Agenda.');
+  }, remover('compromissos', c));
 }
 function formTreino(t) {
   abrir(t ? 'Editar treino' : 'Novo treino', `${campo('Nome', 'nome', t?.nome, 'required placeholder="Ex.: Treino A, peito e tríceps"')}${semana(t?.dias || [])}
@@ -352,7 +413,7 @@ function importar() {
     let d; try { d = JSON.parse(await inp.files[0].text()); } catch { /* tratado abaixo */ }
     if (!valido(d)) return avisar('Este arquivo não é uma cópia do Darleguia.');
     if (!confirm('Substituir tudo o que está no app por esta cópia?')) return;
-    db = d; salvar(); desenhar(); avisar('Cópia restaurada.');
+    db = { ...structuredClone(VAZIO), ...d }; salvar(); desenhar(); avisar('Cópia restaurada.');
   };
   inp.click();
 }
@@ -360,7 +421,14 @@ function importar() {
 /* ---------- ações ---------- */
 const achar = (col, id) => db[col].find(x => x.id === id);
 const ACOES = {
-  dia: b => { diaSel = b.dataset.dia; desenhar(); },
+  dia: b => { diaSel = b.dataset.dia; mesVisto = diaSel.slice(0, 7); desenhar(); $(`[data-dia="${diaSel}"]`)?.focus({ preventScroll: true }); },
+  mes: b => { mesVisto = iso(new Date(+mesVisto.slice(0, 4), +mesVisto.slice(5) - 1 + +b.dataset.n, 1)).slice(0, 7); desenhar(); $(`[data-n="${b.dataset.n}"]`).focus({ preventScroll: true }); },
+  'ir-hoje': () => { diaSel = hoje(); mesVisto = diaSel.slice(0, 7); desenhar(); },
+  compromisso: b => formCompromisso(achar('compromissos', b.dataset.id)),
+  concluir: b => {
+    const c = achar('compromissos', b.dataset.id); c.feito = !c.feito;
+    salvar(); desenhar(); $(`.checa[data-id="${CSS.escape(c.id)}"]`)?.focus({ preventScroll: true });
+  },
   marcar: b => {
     const d = db.feitos[diaSel] ||= {}, c = b.dataset.chave;
     if (d[c]) delete d[c]; else d[c] = diaSel === hoje() ? agora() : true;
@@ -403,9 +471,9 @@ folha.addEventListener('submit', e => {
   if (aoSalvar(e.target) === false) return;
   salvar(); folha.close(); desenhar();
 });
-addEventListener('hashchange', () => { diaSel = hoje(); desenhar(); scrollTo(0, 0); });
+addEventListener('hashchange', () => { diaSel = hoje(); mesVisto = diaSel.slice(0, 7); desenhar(); scrollTo(0, 0); });
 function atualizar() {
-  if (diaVisto !== hoje()) { diaVisto = diaSel = hoje(); }
+  if (diaVisto !== hoje()) { diaVisto = diaSel = hoje(); mesVisto = diaSel.slice(0, 7); }
   if (!folha.open) desenhar();
   localAuto();
 }
