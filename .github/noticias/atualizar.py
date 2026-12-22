@@ -44,10 +44,13 @@ FONTES = [  # assunto, nome do site, canal
 ]
 # Horas aceitas desde a publicação: o que passa da primeira só entra se faltar notícia.
 IDADES = (24, 72, 168)
-FORA = re.compile(r'promoc|descont|oferta|cupom|\bpor r\$|barat|black friday|mega-?sena|lotofacil|quina\b|loteria|horoscopo|sorteio|bolao|aulao|curso gratis|e-?book|apostila|assinatura|patrocinad|publi(editorial|cidade)|ao vivo|onde assistir|podcast|quiz\b|famos|celebridad|\bbbb\b|novela')
+FORA = re.compile(r'promoc|descont|oferta|cupom|\bpor r\$|barat|black friday|mega-?sena|lotofacil|quina\b|loteria|horoscopo|sorteio|bolao|aulao|curso gratis|e-?book|apostila|assinatura|patrocinad|publi(editorial|cidade)|ao vivo|onde assistir|podcast|quiz\b|famos|celebridad|\bbbb\b|novela|\bpf\b|policia|bolsonaro|\blula\b|senador|deputad|ministro do stf|eleic|assassin|homicid|estupr|\bpres[oa]s?\b|prisao|trafico|lavagem de dinheiro|livros lidos')
 ACADEMICO = re.compile(r'universi|pesquisador|cientista|mestrado|doutor(ado|and)|pos-gradua|\bcapes\b|\bcnpq\b|fapesp|bolsas? de|bolsista|academic|graduacao|instituto federal|\bifs?\b|estudo (mostra|revela|aponta|indica)|professor(es)? universit')
 # Um pouco de preferência para o que alcança mais gente ou combina com a área de educação e Minas Gerais.
 INTERESSE = re.compile(r'federal|federais|\bcnu\b|\bifmg\b|instituto federal|professor|docente|minas gerais|\bmg\b|universi|enem|sisu')
+# Alguns canais misturam assuntos: nestes sites, a matéria precisa estar na seção certa.
+SECOES = {'Agência Brasil': {'ciencia': '/pesquisa-e-inovacao/', 'saude': '/saude/', 'educacao': '/educacao/'},
+          'G1': {'ciencia': '/ciencia/', 'saude': '/saude/', 'educacao': '/educacao/', 'concursos': '/concursos|/trabalho-e-carreira/', 'jogos': '/games/|/pop-arte/'}}
 PRECISA = {'academico': ACADEMICO, 'concursos': re.compile(r'concurso|edital|seletiv|vagas|\bcnu\b|servidor|banca|inscric')}
 
 
@@ -145,6 +148,11 @@ def parecida(a, b):
     return bool(x and y) and len(x & y) / min(len(x), len(y)) >= .6
 
 
+def serve(n):
+    chave, secao = sem_acento(n['titulo']), SECOES.get(n['fonte'], {}).get(n['assunto'])
+    return not FORA.search(chave) and not (secao and not re.search(secao, n['link'])) and not (n['assunto'] in PRECISA and not PRECISA[n['assunto']].search(chave))
+
+
 def escolher(todas, edicoes, agora):
     usadas = [n for e in edicoes for n in e['noticias']]
     links, titulos = {n['link'] for n in usadas}, [n['titulo'] for n in usadas]
@@ -153,12 +161,12 @@ def escolher(todas, edicoes, agora):
     for n in todas:
         chave = sem_acento(n['titulo'])
         horas = (agora - n['data']).total_seconds() / 3600
-        if n['link'] in links or FORA.search(chave) or horas < -2 or horas > IDADES[-1] or any(parecida(n['titulo'], t) for t in titulos):
+        if n['link'] in links or horas < -2 or horas > IDADES[-1] or any(parecida(n['titulo'], t) for t in titulos):
+            continue
+        if not serve(n):
             continue
         if n['assunto'] in ('ciencia', 'educacao') and ACADEMICO.search(chave):
             livres.append({**n, 'assunto': 'academico', 'horas': max(0, horas)})
-        if n['assunto'] in PRECISA and not PRECISA[n['assunto']].search(chave):
-            continue
         livres.append({**n, 'horas': max(0, horas)})
     # A cada edição, um dos seis assuntos descansa, em rodízio.
     folga = (ASSUNTOS.index(edicoes[0]['folga']) + 1) % 6 if edicoes and edicoes[0].get('folga') in ASSUNTOS else 0
@@ -188,6 +196,9 @@ def main(arquivo):
             edicoes = json.load(f)['edicoes']
     except (OSError, ValueError, KeyError):
         edicoes = []
+    # Refeita pouco depois da anterior (o robô mudou), a edição substitui em vez de somar.
+    while edicoes and (agora - quando(edicoes[0]['quando'])).total_seconds() < 2 * 3600:
+        edicoes.pop(0)
     with cf.ThreadPoolExecutor(12) as ex:
         lidas = list(ex.map(ler, FONTES))
     todas = []
