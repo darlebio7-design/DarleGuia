@@ -471,3 +471,54 @@ details.quadro .linha{padding:10px 0}
 .antigas .noticia{min-height:96px;border-top:1px solid var(--linha);border-radius:0;gap:12px}
 .antigas .foto-nt{width:84px;border-radius:12px;margin:12px 0}
 .antigas .noticia b{font-size:15px}
+/* finanças */
+.troca-mes{display:flex;align-items:center;justify-content:space-between;background:var(--papel);border-radius:26px;margin-bottom:12px;padding:2px 4px}
+.troca-mes button{width:48px;height:48px;display:grid;place-items:center}
+.troca-mes .icone{width:24px;height:24px}
+.saldo{background:linear-gradient(135deg,#dc2f2f,#a81c2c);color:#fff;border-radius:22px;padding:20px;margin-bottom:12px;font-variant-numeric:tabular-nums}
+.saldo small{display:block;font-size:14px}
+.saldo strong{display:block;font-size:32px;line-height:1.25;overflow-wrap:anywhere}
+.saldo .trilho{display:block;height:8px;border-radius:4px;background:#ffffff4d;overflow:hidden;margin:12px 0 14px}
+.saldo .trilho i{display:block;height:100%;border-radius:4px;background:#fff}
+.saldo>div{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.saldo b{font-size:17px}
+.cena-fin{background:var(--papel);border-radius:18px;padding:12px;margin-bottom:20px}
+.cena-fin svg{display:block;width:100%;max-width:300px;margin:auto}
+.contas .linha{gap:12px;padding:10px 12px;min-height:66px}
+.contas .linha>svg:first-child{width:40px;height:40px;flex:none}
+.contas b{font-size:15px;line-height:1.3}
+.contas small{font-size:14px}
+.valor{font-weight:700;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.icone.seta{width:20px;height:20px;flex:none;color:var(--suave)}
+.troca-mes .icone.seta{width:24px;height:24px;color:inherit}
+small.atraso,.contas small.atraso{color:var(--destaque);font-weight:600}
+small.paga,.contas small.paga{color:var(--ok);font-weight:600}
+@media (prefers-color-scheme:dark){small.paga,.contas small.paga{color:#5fd39c}}
+.painel-fin{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.painel-fin .quadro{display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;gap:6px}
+.painel-fin small,.quadro>small{color:var(--suave);font-size:14px}
+.painel-fin strong{font-size:44px;line-height:1}
+.painel-fin svg{width:104px;fill:none;stroke-width:9;stroke-linecap:round}
+.painel-fin .fundo{stroke:var(--claro)}
+.painel-fin .cheio{stroke:var(--marca)}
+.painel-fin text{fill:var(--tinta);font-size:21px;font-weight:700}
+.barras-fin{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;height:160px;margin-top:8px}
+.barras-fin div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;min-width:0;font-size:13px;color:var(--suave)}
+.barras-fin small{font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.barras-fin i{display:block;width:18px;border-radius:4px 4px 0 0;background:#e99a9a}
+@media (prefers-color-scheme:dark){.barras-fin i{background:#8a4a4e}}
+.barras-fin .atual i{background:var(--marca)}
+.barras-fin .atual{color:var(--tinta);font-weight:700}
+.conta-topo,.cartoes-fin{display:flex;align-items:center;gap:16px}
+.conta-topo svg{width:76px;height:76px;flex:none}
+.conta-topo span,.cartoes-fin span{min-width:0;flex:1}
+.conta-topo small,.cartoes-fin small{display:block;color:var(--suave);font-size:15px}
+.conta-topo strong{display:block;font-size:26px;line-height:1.3;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.cartoes-fin svg{width:54px;height:54px;flex:none}
+.conta-topo+.dica.cola{margin:0 0 12px}
+.repete{display:flex;align-items:center;gap:12px;min-height:44px}
+.repete input{width:24px;height:24px;flex:none;accent-color:var(--marca)}
+.painel.painel-largo svg{width:100%;height:auto;max-width:280px}
+.painel.painel-largo b{font-size:19px}
+.painel.painel-largo small{font-size:15px}
+.contas+section,.botao+section,.cena-fin+section{margin-top:24px}

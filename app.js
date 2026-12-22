@@ -1,13 +1,14 @@
 'use strict';
 /* ---------- dados (ficam só neste aparelho) ---------- */
 const CHAVE = 'darleguia';
-const VAZIO = { versao: 1, treinos: [], cardios: [], itens: [], ciclos: [], compromissos: [], calorias: [], fotos: [], cargas: [], medidas: [], sessoes: [], exames: [], glicemias: [], tratamentos: [], aplicacoes: [], estudos: [], simulados: [], sintomas: {}, feitos: {} };
+const VAZIO = { versao: 1, treinos: [], cardios: [], itens: [], ciclos: [], compromissos: [], calorias: [], fotos: [], cargas: [], medidas: [], sessoes: [], exames: [], glicemias: [], tratamentos: [], aplicacoes: [], estudos: [], simulados: [], contas: [], contasMes: {}, sintomas: {}, feitos: {} };
 
 function valido(d) {
   return d && typeof d === 'object' && ['treinos', 'cardios', 'itens', 'ciclos'].every(k => Array.isArray(d[k])) &&
-    d.feitos && typeof d.feitos === 'object' && ['ocultos', 'compromissos', 'calorias', 'fotos', 'cargas', 'medidas', 'sessoes', 'exames', 'glicemias', 'tratamentos', 'aplicacoes', 'estudos', 'simulados'].every(k => d[k] === undefined || Array.isArray(d[k])) &&
+    d.feitos && typeof d.feitos === 'object' && ['ocultos', 'compromissos', 'calorias', 'fotos', 'cargas', 'medidas', 'sessoes', 'exames', 'glicemias', 'tratamentos', 'aplicacoes', 'estudos', 'simulados', 'contas'].every(k => d[k] === undefined || Array.isArray(d[k])) &&
     (d.tratamentos || []).every(t => Array.isArray(t.fases) && t.fases.length) && (!d.sintomas || typeof d.sintomas === 'object') &&
     (!d.ifmg || ['leg', 'esp', 'temas'].every(k => Array.isArray(d.ifmg[k])) && [d.ifmg.inicio, d.ifmg.prova].every(x => /^\d{4}-\d\d-\d\d$/.test(x)) && d.ifmg.inicio < d.ifmg.prova) &&
+    contasValidas(d) &&
     (d.exames || []).every(x => Array.isArray(x.resultados)) &&
     d.treinos.every(t => Array.isArray(t.dias) && Array.isArray(t.exercicios)) &&
     d.itens.every(i => Array.isArray(i.dias) && Array.isArray(i.horarios));
@@ -141,8 +142,9 @@ let diaSel = hoje(), diaVisto = hoje(), pctAntes = 0;
 // Ordem alfabética, com Outros sempre por último.
 const TOPICOS = [['agenda', 'Agenda'], ['entretenimento', 'Entretenimento'], ['estudo', 'Estudo'], ['financas', 'Finanças'],
   ['noticias', 'Notícias'], ['saude', 'Saúde'], ['trabalho', 'Trabalho'], ['outros', 'Outros']];
-const PRONTOS = { saude: 'saude', agenda: 'agenda', estudo: 'estudo', noticias: 'noticias' };
+const PRONTOS = { saude: 'saude', agenda: 'agenda', estudo: 'estudo', noticias: 'noticias', financas: 'financas' };
 const RESUMO = {
+  financas: () => fraseFin(),
   noticias: () => { const n = novasNoticias(), e = jornal.edicoes[0]; return n ? `${n} ${n === 1 ? 'nova' : 'novas'}` : e ? horaEdicao(e.quando) : 'Ver notícias'; },
   estudo: () => db.ifmg ? fraseProva() : 'Preparação IFMG',
   saude: () => pendentes() ? `${pendentes()} para hoje` : 'Tudo em dia',
@@ -924,7 +926,7 @@ function atualizarSino() {
 }
 function desenhar() {
   const [tela, aba, id, id2] = location.hash.slice(1).split('/');
-  $('#app').innerHTML = tela === 'saude' ? telaSaude(aba, id, id2) : tela === 'noticias' ? telaNoticias() : tela === 'estudo' ? telaEstudo(aba, id, id2) : tela === 'agenda' ? telaAgenda() : tela === 'ajustes' ? telaAjustes() : telaInicio(tela === 'hoje');
+  $('#app').innerHTML = tela === 'saude' ? telaSaude(aba, id, id2) : tela === 'financas' ? telaFinancas(aba, id) : tela === 'noticias' ? telaNoticias() : tela === 'estudo' ? telaEstudo(aba, id, id2) : tela === 'agenda' ? telaAgenda() : tela === 'ajustes' ? telaAjustes() : telaInicio(tela === 'hoje');
   atualizarSino(); mostrarFotos();
   pontoAtual = -1;
   const b = $('[data-pct]');
@@ -1165,7 +1167,7 @@ function importar() {
     let d; try { d = JSON.parse(await inp.files[0].text()); } catch { /* tratado abaixo */ }
     if (!valido(d)) return avisar('Este arquivo não é uma cópia do Darleguia.');
     if (!confirm('Substituir tudo o que está no app por esta cópia?')) return;
-    db = { ...structuredClone(VAZIO), ...d }; salvar(); incluirRotina(); incluirSuplementos(); incluirIniciais(); prepararCalorias(); desenhar(); avisar('Cópia restaurada.');
+    db = { ...structuredClone(VAZIO), ...d }; salvar(); incluirRotina(); incluirSuplementos(); incluirIniciais(); prepararCalorias(); prepararContas(); desenhar(); avisar('Cópia restaurada.');
   };
   inp.click();
 }
@@ -1177,6 +1179,7 @@ const ACOES = {
   ...ACOES_MEDIDAS,
   ...ACOES_ESTUDO,
   ...ACOES_NOTICIAS,
+  ...ACOES_FIN,
   dia: b => { rascunho = null; diaSel = b.dataset.dia; mesVisto = diaSel.slice(0, 7); desenhar(); $(`[data-dia="${diaSel}"]`)?.focus({ preventScroll: true }); },
   mes: b => { mesVisto = iso(new Date(+mesVisto.slice(0, 4), +mesVisto.slice(5) - 1 + +b.dataset.n, 1)).slice(0, 7); desenhar(); $(`[data-n="${b.dataset.n}"]`).focus({ preventScroll: true }); },
   'ir-hoje': () => { diaSel = hoje(); mesVisto = diaSel.slice(0, 7); desenhar(); },
@@ -1327,6 +1330,7 @@ setInterval(() => { const r = $('#relogio'), t = dataHora(); if (r && r.textCont
 
 incluirIniciais();
 prepararCalorias();
+prepararContas();
 desenhar();
 localAuto();
 buscarNoticias();
