@@ -414,3 +414,7 @@ dialog .gr input{width:58px;min-height:44px;margin:0;padding:6px;text-align:cent
 .numeros.quatro{grid-template-columns:repeat(4,1fr)}
 .numeros.quatro b{font-size:16px}
 .cal-topo .link{position:static;width:auto;margin:0;flex:none;white-space:nowrap}
+.passos{padding-left:22px;margin:0 0 18px}
+.passos li{margin-bottom:8px}
+.passos a{color:var(--destaque);font-weight:600}
+.botao:disabled{opacity:.6}

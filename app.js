@@ -915,6 +915,7 @@ function telaAjustes() {
   return `${cabecalho('Ajustes')}<div class="corpo">
   <section><h2>Seu nome</h2><div class="lista"><button class="linha" data-act="nome"><span class="txt"><b>${esc(db.nome || 'Colocar nome')}</b><small>Aparece na saudação da página inicial</small></span></button></div></section>
   <section><h2>Tópicos do menu</h2><div class="lista">${TOPICOS.map(([k, t]) => `<label class="linha chave"><span class="txt">${t}</span><input type="checkbox" data-topico="${k}" ${(db.ocultos || []).includes(k) ? '' : 'checked'}></label>`).join('')}</div></section>
+  <section><h2>Reconhecer fotos</h2><div class="lista"><button class="linha" data-act="config-ia"><span class="txt"><b>${chaveIa() ? 'Ligado' : 'Desligado'}</b><small>Calcula a refeição pela foto, com a IA do Google</small></span></button></div></section>
   <section><h2>Backup</h2><p class="dica">Tudo o que você anota fica só neste aparelho. Apagar o app apaga os dados, então salve uma cópia de vez em quando no app Arquivos ou no iCloud. As fotos das refeições não entram na cópia.</p>
   <button class="botao" data-act="exportar">Salvar uma cópia</button>
   <button class="botao claro" data-act="importar">Restaurar uma cópia</button></section>
