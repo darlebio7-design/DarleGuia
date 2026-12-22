@@ -387,10 +387,21 @@ function telaRegistro(s) {
 /* ---------- cardio ---------- */
 const CARDIOS = { esteira: 'Esteira', bicicleta: 'Bicicleta', escada: 'Escada', step: 'Step', caminhada: 'Caminhada', corrida: 'Corrida' };
 const chaveCardio = c => Object.keys(CARDIOS).find(k => k === semAcento(c.tipo));
+const COM_DISTANCIA = ['caminhada', 'corrida'];
+const semZero = (n, casas) => n.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
+const velocidade = (min, km) => min > 0 && km > 0 ? `${semZero(km / (min / 60), 1)}\u00a0km/h` : '';
+// Pace: minutos e segundos para cada km.
+const pace = (min, km) => { if (!(min > 0 && km > 0)) return ''; const s = Math.round(min * 60 / km); return `${Math.floor(s / 60)}:${p2(s % 60)}\u00a0/km`; };
+const ritmo = c => c.km && juntar(`${num(c.km)} km`, velocidade(c.min, c.km), pace(c.min, c.km));
+const calculo = (min, km) => `<div class="numeros calculo" aria-live="polite"><div><small>Velocidade</small><b>${velocidade(min, km) || '–'}</b></div><div><small>Pace</small><b>${pace(min, km) || '–'}</b></div></div>`;
+const camposDistancia = c => campo('Distância (km)', 'km', c.km ? String(c.km).replace('.', ',') : '', 'inputmode="decimal" placeholder="Ex.: 5,2"') + calculo(Number(c.min), decimal(c.km));
+function recalcular(f) { const x = $('.calculo', f); if (x) x.outerHTML = calculo(Number(f.elements.min.value), decimal(f.elements.km.value)); }
+// Aceita vazio; texto que não é número maior que zero é recusado.
+const kmInvalido = f => f.elements.km && val(f, 'km') && !(decimal(val(f, 'km')) > 0);
 const miniCardio = k => `<span class="mini" style="background-image:url(exercicios/cardio-${k}.webp)"></span>`;
 const quandoCardio = c => juntar(`${SEM[deIso(c.data).getDay()]}, ${curta(c.data)}`, c.hora);
 const cardiosDe = k => db.cardios.filter(c => !k || chaveCardio(c) === k).sort((a, b) => (b.data + (b.hora || '')).localeCompare(a.data + (a.hora || '')));
-const linhaCardio = c => linha('cardio', c.id, c.tipo, juntar(`${c.min} min`, quandoCardio(c), c.km && `${num(c.km)} km`, c.obs));
+const linhaCardio = c => linha('cardio', c.id, c.tipo, juntar(`${c.min} min`, quandoCardio(c), ritmo(c), c.obs));
 const minSemana = l => { const ini = iso(somar(new Date(), -6)); return l.filter(c => c.data >= ini && c.data <= hoje()).reduce((t, c) => t + Number(c.min), 0); };
 
 function telaCardios(registro) {
@@ -411,13 +422,13 @@ let rascunho = null; // o que está sendo preenchido na tela, para não se perde
 const camposCardio = c => `${campo('Tempo (minutos)', 'min', c.min, 'type="number" min="1" inputmode="numeric" required')}
   <div class="dupla">${campo('Dia', 'data', c.data, 'type="date" required')}${campo('Horário', 'hora', c.hora, 'type="time"')}</div>`;
 function telaCardio(k) {
-  const l = cardiosDe(k), n = (rot, v) => `<div><small>${rot}</small><b>${v}</b></div>`;
+  const l = cardiosDe(k), comKm = l.filter(x => x.km), km = comKm.reduce((t, x) => t + Number(x.km), 0), minKm = comKm.reduce((t, x) => t + Number(x.min), 0), n = (rot, v) => `<div><small>${rot}</small><b>${v}</b></div>`;
   const c = rascunho || { data: hoje(), hora: agora() };
   return `${cabecalho(CARDIOS[k], 'saude/cardio')}<div class="corpo">
     <div class="quadro"><div class="desenho baixo" style="background-image:url(exercicios/cardio-${k}.webp)" role="img" aria-label="Desenho: ${CARDIOS[k]}"></div></div>
-    <form class="quadro" data-cardio="${k}">${camposCardio(c)}${obs(c.obs)}<button class="botao">Salvar</button></form>
-    ${l.length ? `<div class="numeros">${n('Registros', l.length)}${n('Tempo total', `${num(l.reduce((t, x) => t + Number(x.min), 0))} min`)}${n('Últimos 7 dias', `${minSemana(l)} min`)}</div>
-    <section><h2>Registros</h2><div class="lista">${l.map(x => linha('cardio', x.id, `${x.min} min`, juntar(quandoCardio(x), x.km && `${num(x.km)} km`, x.obs))).join('')}</div></section>` : ''}</div>`;
+    <form class="quadro" data-cardio="${k}">${camposCardio(c)}${COM_DISTANCIA.includes(k) ? camposDistancia(c) : ''}${obs(c.obs)}<button class="botao">Salvar</button></form>
+    ${l.length ? `<div class="numeros">${n('Registros', l.length)}${n('Tempo total', `${num(l.reduce((t, x) => t + Number(x.min), 0))} min`)}${n('Últimos 7 dias', `${minSemana(l)} min`)}${km ? n('Distância total', `${num(km)} km`) + n('Vel. média', velocidade(minKm, km)) + n('Pace médio', pace(minKm, km)) : ''}</div>
+    <section><h2>Registros</h2><div class="lista">${l.map(x => linha('cardio', x.id, `${x.min} min`, juntar(quandoCardio(x), ritmo(x), x.obs))).join('')}</div></section>` : ''}</div>`;
 }
 
 const FORMAS = { comprimido: 'Comprimido', capsula: 'Cápsula', gotas: 'Gotas', xarope: 'Líquido', injecao: 'Injeção' };
@@ -774,8 +785,8 @@ function formCardio(c) {
   const nomes = Object.values(CARDIOS), atual = c && (CARDIOS[chaveCardio(c)] || c.tipo);
   if (atual && !nomes.includes(atual)) nomes.push(atual);
   abrir(c ? 'Editar cardio' : 'Registrar cardio', `<label>Atividade<select name="tipo">${nomes.map(x => `<option ${x === atual ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
-    ${camposCardio(c || { data: diaSel, hora: diaSel === hoje() ? agora() : '' })}${c?.km ? campo('Distância (km)', 'km', c.km, 'type="number" min="0" step="any" inputmode="decimal"') : ''}${obs(c?.obs)}`,
-  f => gravar('cardios', c, { tipo: val(f, 'tipo'), min: Number(val(f, 'min')), data: val(f, 'data'), hora: val(f, 'hora'), km: f.elements.km ? Number(val(f, 'km')) || 0 : 0, obs: val(f, 'obs') }), remover('cardios', c));
+    ${camposCardio(c || { data: diaSel, hora: diaSel === hoje() ? agora() : '' })}<div id="distancia">${c?.km || COM_DISTANCIA.includes(semAcento(atual || nomes[0])) ? camposDistancia(c || {}) : ''}</div>${obs(c?.obs)}`,
+  f => kmInvalido(f) ? erro('Confira a distância. Exemplo: 5,2') : gravar('cardios', c, { tipo: val(f, 'tipo'), min: Number(val(f, 'min')), data: val(f, 'data'), hora: val(f, 'hora'), km: f.elements.km ? decimal(val(f, 'km')) || 0 : 0, obs: val(f, 'obs') }), remover('cardios', c));
 }
 function formMetaCardio() {
   const m = db.metaCardio;
@@ -1042,14 +1053,26 @@ folha.addEventListener('submit', e => {
   if (aoSalvar(e.target) === false) return;
   salvar(); folha.close(); desenhar();
 });
+folha.addEventListener('input', e => {
+  const f = e.target.form, d = $('#distancia', folha); if (!d) return;
+  if (e.target.name === 'tipo') {
+    const quer = COM_DISTANCIA.includes(semAcento(e.target.value));
+    if (quer && !f.elements.km) d.innerHTML = camposDistancia({ min: f.elements.min.value });
+    if (!quer && f.elements.km && !val(f, 'km')) d.innerHTML = '';
+  }
+  recalcular(f);
+});
 $('#app').addEventListener('input', e => {
   const f = e.target.closest('[data-cardio]');
-  if (f) rascunho = Object.fromEntries(['min', 'data', 'hora', 'obs'].map(k => [k, f.elements[k].value]));
+  if (!f) return;
+  recalcular(f);
+  rascunho = Object.fromEntries(['min', 'data', 'hora', 'km', 'obs'].filter(k => f.elements[k]).map(k => [k, f.elements[k].value]));
 });
 $('#app').addEventListener('submit', e => {
   const f = e.target.closest('[data-cardio]'); if (!f) return;
   e.preventDefault();
-  gravar('cardios', null, { tipo: CARDIOS[f.dataset.cardio], min: Number(val(f, 'min')), data: val(f, 'data'), hora: val(f, 'hora'), obs: val(f, 'obs') });
+  if (kmInvalido(f)) return erro('Confira a distância. Exemplo: 5,2');
+  gravar('cardios', null, { tipo: CARDIOS[f.dataset.cardio], km: f.elements.km ? decimal(val(f, 'km')) || 0 : 0, min: Number(val(f, 'min')), data: val(f, 'data'), hora: val(f, 'hora'), obs: val(f, 'obs') });
   rascunho = null; salvar(); document.activeElement.blur(); desenhar(); avisar('Cardio salvo');
 });
 addEventListener('hashchange', e => {

@@ -292,3 +292,5 @@ form.quadro .botao{margin-bottom:0}
 .horario select{flex:1;min-width:0}
 .horario .tirar{width:44px;min-height:44px;flex:none}
 dialog form>.dica{margin-bottom:14px}
+.numeros.calculo{grid-template-columns:1fr 1fr;background:var(--fundo);border-radius:12px;padding:12px 6px}
+dialog .numeros.calculo{background:var(--papel)}
