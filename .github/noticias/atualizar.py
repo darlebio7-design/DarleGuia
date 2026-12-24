@@ -44,7 +44,7 @@ FONTES = [  # assunto, nome do site, canal
 ]
 # Horas aceitas desde a publicação: o que passa da primeira só entra se faltar notícia.
 IDADES = (24, 72, 168)
-FORA = re.compile(r'promoc|descont|oferta|cupom|\bpor r\$|barat|black friday|mega-?sena|lotofacil|quina\b|loteria|horoscopo|sorteio|bolao|aulao|curso gratis|e-?book|apostila|assinatura|patrocinad|publi(editorial|cidade)|ao vivo|onde assistir|podcast|quiz\b|famos|celebridad|\bbbb\b|novela|\bpf\b|policia|bolsonaro|\blula\b|senador|deputad|ministro do stf|eleic|assassin|homicid|estupr|\bpres[oa]s?\b|prisao|trafico|lavagem de dinheiro|livros lidos')
+FORA = re.compile(r'promoc|descont|oferta|cupom|\b(por|apenas|so) r\$|menor preco|barat|black friday|mega-?sena|lotofacil|quina\b|loteria|horoscopo|sorteio|bolao|aulao|curso gratis|e-?book|apostila|assinatura|patrocinad|publi(editorial|cidade)|ao vivo|onde assistir|podcast|quiz\b|famos|celebridad|\bbbb\b|novela|\bpf\b|policia|bolsonaro|\blula\b|senador|deputad|ministro do stf|eleic|assassin|homicid|estupr|\bpres[oa]s?\b|prisao|trafico|lavagem de dinheiro|livros lidos')
 ACADEMICO = re.compile(r'universi|pesquisador|cientista|mestrado|doutor(ado|and)|pos-gradua|\bcapes\b|\bcnpq\b|fapesp|bolsas? de|bolsista|academic|graduacao|instituto federal|\bifs?\b|estudo (mostra|revela|aponta|indica)|professor(es)? universit')
 # Um pouco de preferência para o que alcança mais gente ou combina com a área de educação e Minas Gerais.
 INTERESSE = re.compile(r'federal|federais|\bcnu\b|\bifmg\b|instituto federal|professor|docente|minas gerais|\bmg\b|universi|enem|sisu')

@@ -1,14 +1,14 @@
 'use strict';
 /* ---------- dados (ficam só neste aparelho) ---------- */
 const CHAVE = 'darleguia';
-const VAZIO = { versao: 1, treinos: [], cardios: [], itens: [], ciclos: [], compromissos: [], calorias: [], fotos: [], cargas: [], medidas: [], sessoes: [], exames: [], glicemias: [], tratamentos: [], aplicacoes: [], estudos: [], simulados: [], contas: [], contasMes: {}, sintomas: {}, feitos: {} };
+const VAZIO = { versao: 1, treinos: [], cardios: [], itens: [], ciclos: [], compromissos: [], calorias: [], fotos: [], cargas: [], medidas: [], sessoes: [], exames: [], glicemias: [], tratamentos: [], aplicacoes: [], estudos: [], simulados: [], contas: [], contasMes: {}, listaCompras: [], sintomas: {}, feitos: {} };
 
 function valido(d) {
   return d && typeof d === 'object' && ['treinos', 'cardios', 'itens', 'ciclos'].every(k => Array.isArray(d[k])) &&
-    d.feitos && typeof d.feitos === 'object' && ['ocultos', 'compromissos', 'calorias', 'fotos', 'cargas', 'medidas', 'sessoes', 'exames', 'glicemias', 'tratamentos', 'aplicacoes', 'estudos', 'simulados', 'contas'].every(k => d[k] === undefined || Array.isArray(d[k])) &&
+    d.feitos && typeof d.feitos === 'object' && ['ocultos', 'compromissos', 'calorias', 'fotos', 'cargas', 'medidas', 'sessoes', 'exames', 'glicemias', 'tratamentos', 'aplicacoes', 'estudos', 'simulados', 'contas', 'listaCompras'].every(k => d[k] === undefined || Array.isArray(d[k])) &&
     (d.tratamentos || []).every(t => Array.isArray(t.fases) && t.fases.length) && (!d.sintomas || typeof d.sintomas === 'object') &&
     (!d.ifmg || ['leg', 'esp', 'temas'].every(k => Array.isArray(d.ifmg[k])) && [d.ifmg.inicio, d.ifmg.prova].every(x => /^\d{4}-\d\d-\d\d$/.test(x)) && d.ifmg.inicio < d.ifmg.prova) &&
-    contasValidas(d) &&
+    contasValidas(d) && listaValida(d) &&
     (d.exames || []).every(x => Array.isArray(x.resultados)) &&
     d.treinos.every(t => Array.isArray(t.dias) && Array.isArray(t.exercicios)) &&
     d.itens.every(i => Array.isArray(i.dias) && Array.isArray(i.horarios));
@@ -1181,6 +1181,7 @@ const ACOES = {
   ...ACOES_ESTUDO,
   ...ACOES_NOTICIAS,
   ...ACOES_FIN,
+  ...ACOES_LISTA,
   dia: b => { rascunho = null; diaSel = b.dataset.dia; mesVisto = diaSel.slice(0, 7); desenhar(); $(`[data-dia="${diaSel}"]`)?.focus({ preventScroll: true }); },
   mes: b => { mesVisto = iso(new Date(+mesVisto.slice(0, 4), +mesVisto.slice(5) - 1 + +b.dataset.n, 1)).slice(0, 7); desenhar(); $(`[data-n="${b.dataset.n}"]`).focus({ preventScroll: true }); },
   'ir-hoje': () => { diaSel = hoje(); mesVisto = diaSel.slice(0, 7); desenhar(); },
@@ -1299,6 +1300,7 @@ $('#app').addEventListener('input', e => {
   rascunho = Object.fromEntries(['min', 'data', 'hora', 'km', 'obs', 'valor', 'momento', 'peso'].filter(k => f.elements[k]).map(k => [k, f.elements[k].value]));
 });
 $('#app').addEventListener('submit', e => {
+  if (e.target.id === 'form-lista') { e.preventDefault(); return salvarItemLista(e.target); }
   const pe = e.target.closest('[data-peso]');
   if (pe) { e.preventDefault(); return salvarPesoTela(pe); }
   const g = e.target.closest('[data-glicemia]');

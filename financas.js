@@ -181,8 +181,9 @@ function telaConta(g, id) {
 }
 function telaFinancas(aba, id) {
   if (aba === 'cartao') return id ? telaConta(aba, id) : telaCartao();
+  if (aba === 'lista') return telaLista();
   if (GRUPOS_FIN[aba]) return id ? telaConta(aba, id) : telaGrupoFin(aba);
-  return `${cabecalho('Finanças')}<div class="corpo"><nav class="painel painel-largo" aria-label="Opções de finanças"><div>${['contas', 'compras', 'casa'].map(g => `<button data-ir="financas/${g}"><b>${GRUPOS_FIN[g].nome}</b>${GRUPOS_FIN[g].cena()}<small>${fraseGrupo(g)}</small></button>`).join('')}</div></nav></div>`;
+  return `${cabecalho('Finanças')}<div class="corpo"><nav class="painel painel-largo" aria-label="Opções de finanças"><div>${['contas', 'compras', 'casa'].map(g => `<button data-ir="financas/${g}"><b>${GRUPOS_FIN[g].nome}</b>${GRUPOS_FIN[g].cena()}<small>${fraseGrupo(g)}</small></button>`).join('')}<button class="larga" data-ir="financas/lista"><b>Lista de Compras</b>${CENA_LISTA}<small>${fraseLista()}</small></button></div></nav></div>`;
 }
 
 const anotar = (id, m, novo) => { const x = (db.contasMes[m] ||= {})[id] ||= {}; Object.assign(x, novo); };

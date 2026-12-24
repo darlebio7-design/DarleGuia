@@ -565,3 +565,20 @@ body.roxo{color-scheme:dark;--fundo:#13111c;--papel:#1f1b2e;--tinta:#fff;--suave
 .conta-topo small.atraso{color:var(--destaque)}
 .conta-topo small.paga{color:var(--ok)}
 @media (prefers-color-scheme:dark){.conta-topo small.paga{color:#5fd39c}}
+/* lista de compras */
+.painel.painel-largo .larga{grid-column:1/-1}
+.painel.painel-largo .larga b{font-size:16px}
+#form-lista{margin-bottom:20px}
+#form-lista .dupla label{min-width:0}
+.de-lista{color:var(--suave);font-size:15px}
+.itens-lista{list-style:none;padding:0}
+.itens-lista li{display:flex;align-items:stretch}
+.itens-lista li+li{border-top:1px solid var(--linha)}
+.itens-lista .linha{flex:1;min-width:0;width:auto;padding-right:4px}
+.itens-lista .linha i{font-style:normal;color:var(--suave);font-size:14px;min-width:20px;font-variant-numeric:tabular-nums}
+.itens-lista .tique{flex:none;width:58px;display:grid;place-items:center}
+.itens-lista .feito .txt b{text-decoration:line-through;font-weight:500}
+.itens-lista .feito .linha{color:var(--suave)}
+.soma-lista{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--marca);color:#fff;border-radius:18px;padding:14px 18px;margin-top:12px;font-weight:600}
+.soma-lista small{display:block;font-weight:400;font-size:14px}
+.soma-lista b{font-size:20px;font-variant-numeric:tabular-nums}

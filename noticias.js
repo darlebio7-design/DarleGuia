@@ -56,7 +56,7 @@ function telaNoticias() {
   return `${cabecalho('Notícias')}<div class="corpo">${e ? `<div class="titulo"><h2>Edição de ${horaEdicao(e.quando).replace(/^[HO]/, c => c.toLowerCase())}</h2><button class="link" data-act="atualizar-noticias" ${baixando ? 'disabled' : ''}>${baixando ? 'Buscando…' : 'Atualizar'}</button></div>
     ${falhaNoticias ? '<p class="dica aviso-nt">Sem conexão agora. Esta é a última edição guardada.</p>' : velha ? '<p class="dica aviso-nt">A próxima edição está atrasada. Tente de novo mais tarde.</p>' : ''}
     <div class="noticias">${e.noticias.map((n, i) => cartaoNoticia(n, i === 0)).join('')}</div>
-    <p class="dica">Cinco notícias novas a cada 12 horas, por volta das 6h e das 18h. Toque em uma para ler no site de origem, com internet.</p>
+    <p class="dica">Cinco notícias novas a cada 12 horas, por volta das 7h e das 19h. Toque em uma para ler no site de origem, com internet.</p>
     ${antes.length ? `<section class="antigas"><h2>Edições anteriores</h2>${antes.map(a => `<details class="quadro"><summary>${horaEdicao(a.quando)}</summary>${a.noticias.map(n => cartaoNoticia(n)).join('')}</details>`).join('')}</section>` : ''}`
     : `<p class="vazio">${baixando ? 'Buscando as notícias…' : 'Não consegui buscar as notícias. Confira a internet e tente de novo.'}</p>${baixando ? '' : '<button class="botao" data-act="atualizar-noticias">Tentar de novo</button>'}`}</div>`;
 }
