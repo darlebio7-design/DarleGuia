@@ -1,0 +1,514 @@
+{
+ "edicoes": [
+  {
+   "quando": "2026-12-26T21:41:21Z",
+   "folga": "concursos",
+   "noticias": [
+    {
+     "assunto": "ciencia",
+     "fonte": "Superinteressante",
+     "titulo": "O chá-mate tem mais cafeína do que o café? Especialistas explicam",
+     "resumo": "Confira a quantidade da cafeína em bebidas como expresso e chimarrão.",
+     "link": "https://super.abril.com.br/mundo-estranho/o-cha-mate-tem-mais-cafeina-do-que-o-cafe-especialistas-explicam/",
+     "imagem": "https://super.abril.com.br/wp-content/uploads/2026/12/SI_cha-mate-cafeina_site.jpg",
+     "data": "2026-12-26T21:00:05Z"
+    },
+    {
+     "assunto": "saude",
+     "fonte": "G1",
+     "titulo": "Ressaca ou intolerância ao álcool? Saiba como diferenciar",
+     "resumo": "GETTY IMAGES via BBC A ressaca tem uma lista considerável de sintomas: dor de cabeça, náusea, sede intensa, cansaço e dificuldade de raciocínio. Mas alguns sintomas que…",
+     "link": "https://g1.globo.com/saude/noticia/2026/12/26/ressaca-ou-intolerancia-ao-alcool-saiba-como-diferenciar.ghtml",
+     "imagem": "https://s2-g1.glbimg.com/Uo6NllikO64v8-u4dwORx0dxmkg=/i.s3.glbimg.com/v1/AUTH_59edd422c0c84a879bd37670ae4f538a/internal_photos/bs/2023/A/k/6ys0PxTZmekkGL7gDAJQ/pexels-karolina-grabowska-5718027.jpg",
+     "data": "2026-12-26T18:06:46Z"
+    },
+    {
+     "assunto": "educacao",
+     "fonte": "Agência Brasil",
+     "titulo": "Uso do termo “tia” cresce apesar de lei que reconhece professores",
+     "resumo": "Cheia de planos e empolgada com o primeiro emprego como professora da educação infantil, Maria* trocou o sorriso por uma expressão de decepção no primeiro dia de aula…",
+     "link": "https://agenciabrasil.ebc.com.br/educacao/noticia/2026-12/uso-do-termo-tia-cresce-apesar-de-lei-que-reconhece-professores",
+     "imagem": "https://imagens.ebc.com.br/Jj7LQFoUS5jxdw3Fnq44vfXbQEM=/1170x700/smart/https://agenciabrasil.ebc.com.br/sites/default/files/thumbnails/image/2024/08/15/_rbr4227_0.jpg?itok=9l3FKiTV",
+     "data": "2026-12-20T14:41:00Z"
+    },
+    {
+     "assunto": "jogos",
+     "fonte": "Adrenaline",
+     "titulo": "Jogo de aventura para PC de graça neste fim de semana – resgate em sua conta!",
+     "resumo": "Confira os detalhes do novo jogo de graça por tempo limitado na GOG e resgate-o para a sua conta até o dia 28 de…",
+     "link": "https://www.adrenaline.com.br/games/pc-games/jogo-de-aventura-para-pc-de-graca-neste-fim-de-semana-resgate-em-sua-conta/",
+     "imagem": "https://www.adrenaline.com.br/wp-content/uploads/2026/12/memoria-640x400.webp",
+     "data": "2026-12-26T20:02:00Z"
+    },
+    {
+     "assunto": "concursos",
+     "fonte": "Estratégia Concursos",
+     "titulo": "Concurso SME Itaitinga: saiu edital com 161 vagas para professor!",
+     "resumo": "Concurso Itaitinga CE tem vagas para professores, com jornadas de 20 ou 40 horas semanais e salários de até R$ 5,2 mil A Prefeitura de Itaitinga, localizada no Ceará…",
+     "link": "https://concursos.estrategia.com/portal/concurso-sme-itaitinga-ce/",
+     "imagem": "https://dhg1h5j42swfq.cloudfront.net/2023/12/07154107/whatsapp_13851.png",
+     "data": "2026-12-26T10:31:00Z"
+    }
+   ]
+  },
+  {
+   "quando": "2026-12-26T09:45:45Z",
+   "folga": "saude",
+   "noticias": [
+    {
+     "assunto": "ciencia",
+     "fonte": "Superinteressante",
+     "titulo": "Cocô no presépio: conheça o caganer, personagem catalão que fica agachado defecando",
+     "resumo": "Ele está lá para adubar o seu Natal",
+     "link": "https://super.abril.com.br/historia/coco-no-presepio-conheca-o-caganer-personagem-catalao-que-fica-agachado-defecando/",
+     "imagem": "https://super.abril.com.br/wp-content/uploads/2026/12/ME_caganer_site.jpg",
+     "data": "2026-12-25T17:00:20Z"
+    },
+    {
+     "assunto": "concursos",
+     "fonte": "Estratégia Concursos",
+     "titulo": "Concurso Prefeitura de Moreilândia PE: edital republicado com 248 vagas imediatas",
+     "resumo": "A Prefeitura de Moreilândia (PE) republicou o edital nº 001/2026 em 04 de novembro de 2026. Organizado pelo Instituto Consulpam, o concurso oferece 248 vagas imediatas e…",
+     "link": "https://concursos.estrategia.com/portal/concurso-prefeitura-moreilandia/",
+     "imagem": "",
+     "data": "2026-12-26T05:35:39Z"
+    },
+    {
+     "assunto": "educacao",
+     "fonte": "Folha de S.Paulo",
+     "titulo": "Estudante do 9º ano do ensino fundamental conquista aprovação no IME",
+     "resumo": "\"Quando eu recebi a notícia, eu fiquei muito feliz\", diz Paulo Henrique Pinheiro Tavares, 15, ao falar da aprovação no IME (Instituto Militar de Engenharia) . Aluno do…",
+     "link": "https://redir.folha.com.br/redir/online/educacao/rss091/*https://www1.folha.uol.com.br/educacao/2026/12/estudante-do-9o-ano-do-ensino-fundamental-conquista-aprovacao-no-ime.shtml",
+     "imagem": "",
+     "data": "2026-12-23T11:00:00Z"
+    },
+    {
+     "assunto": "jogos",
+     "fonte": "IGN Brasil",
+     "titulo": "God of War Laufey Story Trailer The Game Awards 2026 - Screenshots",
+     "resumo": "",
+     "link": "https://br.ign.com/god-of-war-laufey/158781/god-of-war-laufey-story-trailer-the-game-awards-2026-screenshots",
+     "imagem": "https://sm.ign.com/ign_br/gallery/g/god-of-war/god-of-war-laufey-story-trailer-the-game-awards-2026-screens_a8f9.jpg",
+     "data": "2026-12-26T09:03:20Z"
+    },
+    {
+     "assunto": "saude",
+     "fonte": "Veja Saúde",
+     "titulo": "Dor no estômago após a ceia é gastrite? Veja quando investigar",
+     "resumo": "Queimação e dor no estômago costumam ser atribuídas aos excessos, mas alguns sintomas merecem investigação; saiba o que…",
+     "link": "https://saude.abril.com.br/medicina/dor-estomago-ceia-gastrite-quando-investigar/",
+     "imagem": "https://saude.abril.com.br/wp-content/uploads/2025/03/GettyImages-1758082032.jpg",
+     "data": "2026-12-25T11:00:35Z"
+    }
+   ]
+  },
+  {
+   "quando": "2026-12-25T21:44:30Z",
+   "folga": "academico",
+   "noticias": [
+    {
+     "assunto": "ciencia",
+     "fonte": "Superinteressante",
+     "titulo": "O que são as gárgulas? Conheça a história e a função dessas esculturas",
+     "resumo": "Descubra a utilidade prática e o simbolismo místico das estátuas que decoram catedrais medievais.",
+     "link": "https://super.abril.com.br/mundo-estranho/o-que-sao-as-gargulas-conheca-a-historia-e-a-funcao-dessas-esculturas/",
+     "imagem": "https://super.abril.com.br/wp-content/uploads/2018/07/5715462c0e21631615014854171.jpeg",
+     "data": "2026-12-25T21:00:01Z"
+    },
+    {
+     "assunto": "saude",
+     "fonte": "Agência Brasil",
+     "titulo": "Covid-19: nova variante já se espalhou para todas as regiões do Brasil",
+     "resumo": "Levantamento da Fiocruz, feito com base em dados da plataforma Gisaid até 20 de dezembro, mostrou que a linhagem PJ.2.1 do vírus Sars-CoV-2 (transmissor da covid-19) já…",
+     "link": "https://agenciabrasil.ebc.com.br/saude/noticia/2026-12/covid-19-nova-variante-ja-se-espalhou-para-todas-regioes-do-brasil",
+     "imagem": "https://imagens.ebc.com.br/B6egvBoU4hlvnxi58tYyhZwDdBw=/1170x700/smart/https://agenciabrasil.ebc.com.br/sites/default/files/thumbnails/image/2025/12/03/0g0a8133.jpg?itok=46opUI9A",
+     "data": "2026-12-25T15:18:00Z"
+    },
+    {
+     "assunto": "concursos",
+     "fonte": "Estratégia Concursos",
+     "titulo": "Concurso São Geraldo MG: histórico e situação atual",
+     "resumo": "A Prefeitura de São Geraldo (MG) retificou o edital do concurso que ofereceu 67 vagas, com salários de até R$ 3.185,94. O concurso público da Prefeitura de São Geraldo…",
+     "link": "https://concursos.estrategia.com/portal/concurso-prefeitura-sao-geraldo/",
+     "imagem": "",
+     "data": "2026-12-25T10:36:40Z"
+    },
+    {
+     "assunto": "educacao",
+     "fonte": "G1",
+     "titulo": "‘Feliz Natal à todos’ ou ‘a todos’? Escape dos erros de português mais comuns nas mensagens de fim de ano",
+     "resumo": "Uma vírgula separa um convite simpático de uma tragédia familiar: “Vamos assar, tia Lúcia!” — a tia é chamada pelo WhatsApp para ajudar na cozinha; “Vamos assar tia…",
+     "link": "https://g1.globo.com/educacao/noticia/2026/12/23/feliz-natal-a-todos-ou-a-todos-escape-dos-erros-de-portugues-mais-comuns-nas-mensagens-de-fim-de-ano.ghtml",
+     "imagem": "https://s2-g1.glbimg.com/aIyBGiOJfJkj7QdR9zrGomaa2aw=/i.s3.glbimg.com/v1/AUTH_59edd422c0c84a879bd37670ae4f538a/internal_photos/bs/2026/W/A/so5zZzS2W8KZUrjKsHnA/51d32592-b655-46d9-a9d5-020c5e7a04f4.jpg",
+     "data": "2026-12-23T11:00:01Z"
+    },
+    {
+     "assunto": "jogos",
+     "fonte": "Nintendo Blast",
+     "titulo": "Ranking de vendas da Famitsu: 14 a 20 de dezembro de 2026",
+     "resumo": "A Famitsu publicou os dados estimados de vendas físicas de jogos e consoles no Japão referentes ao período de 14 a 20 de dezembro de 2026. Continue lendo » Matéria…",
+     "link": "https://www.nintendoblast.com.br/2026/12/ranking-de-vendas-da-famitsu-14-a-20-de-dezembro-de-2026.html",
+     "imagem": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhhpk4JBSzu7Tb-A1Y0gojLt9kuAm7aV0SOSPsxlK0ZyPm5Ubsr-YE6Lp4CQi-CHBGnbCD7KbdikC0pW_fIK0A7nPpDpo96mDVOWXC8rj-CrMLnFyDdoZFkUANhqTjx1FIGYIbIAo_nOaD8GLmeaNNR8k4sX1Io4nuvqhtvmlJpuowyw5RRJ9EYpgArxu65/s72-c/image.png",
+     "data": "2026-12-25T16:42:22Z"
+    }
+   ]
+  },
+  {
+   "quando": "2026-12-25T09:54:36Z",
+   "folga": "ciencia",
+   "noticias": [
+    {
+     "assunto": "saude",
+     "fonte": "Agência Brasil",
+     "titulo": "Anvisa manda recolher alvejante, esmaltes e finalizador de cabelo",
+     "resumo": "A Agência Nacional de Vigilância Sanitária (Anvisa) determinou o imediato recolhimento de todos os lotes de um alvejante, um esmalte e um finalizador para cabelos…",
+     "link": "https://agenciabrasil.ebc.com.br/saude/noticia/2026-12/anvisa-manda-recolher-alvejante-esmaltes-e-finalizador-de-cabelo",
+     "imagem": "https://imagens.ebc.com.br/NkPZeU3XE-goCGG7FUa13DNOlvI=/1170x700/smart/https://agenciabrasil.ebc.com.br/sites/default/files/thumbnails/image/2026/01/09/0d7a5833.jpg?itok=nEsJTKzo",
+     "data": "2026-12-24T18:32:00Z"
+    },
+    {
+     "assunto": "concursos",
+     "fonte": "Concursos no Brasil",
+     "titulo": "Concurso Prefeitura de Jardim do Mulato (PI): edital e inscrições",
+     "resumo": "Concurso público municipal de Jardim do Mulato é mais um integrado ao sistema SimPIAUÍ e está com oferta de 23 vagas.",
+     "link": "https://concursosnobrasil.com/concursos/pi/2026/12/24/concurso-prefeitura-de-jardim-do-mulato-pi-edital-e-inscricoes/",
+     "imagem": "https://concursosnobrasil.com/wp-content/uploads/2026/03/certame.jpg",
+     "data": "2026-12-24T20:06:48Z"
+    },
+    {
+     "assunto": "educacao",
+     "fonte": "Folha de S.Paulo",
+     "titulo": "Meca progressista do ensino superior americano, New School vive crise e protestos",
+     "resumo": "Bastião progressista do ensino superior dos Estados Unidos , a New School, universidade privada de Manhattan, na cidade de Nova York , navega uma grave crise financeira…",
+     "link": "https://redir.folha.com.br/redir/online/educacao/rss091/*https://www1.folha.uol.com.br/mundo/2026/12/meca-progressista-do-ensino-superior-americano-new-school-vive-crise-e-protestos.shtml",
+     "imagem": "",
+     "data": "2026-12-25T02:00:00Z"
+    },
+    {
+     "assunto": "jogos",
+     "fonte": "IGN Brasil",
+     "titulo": "Este jogo no estilo GTA merece uma segunda chance: uma retrospectiva de uma joia cult de 2009 ambientada na França",
+     "resumo": "Que tal escalar a Torre Eiffel para explodir um zepelim nazista enquanto explora Paris? Lançado no final de 2009, este jogo está agora desfrutando de uma segunda vida…",
+     "link": "https://br.ign.com/the-saboteur/158765/este-jogo-no-estilo-gta-merece-uma-segunda-chance-uma-retrospectiva-de-uma-joia-cult-de-2009-ambient",
+     "imagem": "https://sm.ign.com/ign_br/screenshot/default/imagem_1acm.jpg",
+     "data": "2026-12-25T09:03:20Z"
+    },
+    {
+     "assunto": "ciencia",
+     "fonte": "G1",
+     "titulo": "Última e maior superlua desde 2019 ilumina o céu ao redor do mundo",
+     "resumo": "Superlua de Natal é a maior registrada desde fevereiro de 2019 A última e maior superlua do ano iluminou o céu noturno ao redor do mundo ao se aproximar do ponto mais…",
+     "link": "https://g1.globo.com/ciencia/noticia/2026/12/24/ultima-e-maior-superlua-desde-2019-ilumina-o-ceu-ao-redor-do-mundo.ghtml",
+     "imagem": "https://s2-g1.glbimg.com/ymlKyo41sbsRXmGyrZklJAwvXik=/i.s3.glbimg.com/v1/AUTH_59edd422c0c84a879bd37670ae4f538a/internal_photos/bs/2026/Z/M/5QJMiORtGq9NBAt8yqMw/copia-de-edicao-imagens-g1-10-.jpg",
+     "data": "2026-12-24T14:07:11Z"
+    }
+   ]
+  },
+  {
+   "quando": "2026-12-24T23:45:27Z",
+   "folga": "jogos",
+   "noticias": [
+    {
+     "assunto": "ciencia",
+     "fonte": "G1",
+     "titulo": "O que pode ter sido a 'estrela de Natal' e o que a ciência diz a respeito",
+     "resumo": "É uma figura que aparece apenas na narrativa de Mateus sobre o nascimento de Jesus. Segundo esse evangelho, naquele tempo, \"magos vindos do Oriente chegaram a Jerusalém\"…",
+     "link": "https://g1.globo.com/ciencia/noticia/2026/12/24/o-que-pode-ter-sido-a-estrela-de-natal-e-o-que-a-ciencia-diz-a-respeito.ghtml",
+     "imagem": "https://s2-g1.glbimg.com/QvXX-o6gIFMtCrAKwT0Pj-9i4kA=/i.s3.glbimg.com/v1/AUTH_59edd422c0c84a879bd37670ae4f538a/internal_photos/bs/2026/y/5/5KzxdfRzSFuqoIvA4xPg/fotojet-12-.png",
+     "data": "2026-12-24T19:48:39Z"
+    },
+    {
+     "assunto": "saude",
+     "fonte": "Folha de S.Paulo",
+     "titulo": "Natal sem apetite: como canetas emagrecedoras mudaram as ceias de fim de ano",
+     "resumo": "Com o número crescente de pessoas que tomam medicamentos para emagrecer, como Mounjaro e Wegovy, o período de festas de fim de ano, marcado pela fartura de comida…",
+     "link": "https://redir.folha.com.br/redir/online/equilibrioesaude/rss091/*https://www1.folha.uol.com.br/equilibrioesaude/2026/12/natal-sem-apetite-como-canetas-emagrecedoras-mudaram-as-ceias-de-fim-de-ano.shtml",
+     "imagem": "",
+     "data": "2026-12-24T19:00:00Z"
+    },
+    {
+     "assunto": "concursos",
+     "fonte": "Gran Concursos",
+     "titulo": "Concurso Receita Federal: o que priorizar nos estudos",
+     "resumo": "O concurso Receita Federal já tem edital publicado e exige uma preparação capaz de equilibrar volume de conteúdo, peso das disciplinas e desempenho mínimo por módulo. A…",
+     "link": "https://blog.grancursosonline.com.br/concurso-receita-federal-o-que-priorizar-nos-estudos/",
+     "imagem": "https://blog-preparatorio-static.infra.grancursosonline.com.br/wp-content/uploads/2024/05/15094507/concurso-receita-federal-facebook-450x270.jpg",
+     "data": "2026-12-24T14:21:17Z"
+    },
+    {
+     "assunto": "educacao",
+     "fonte": "Porvir",
+     "titulo": "7 momentos que marcaram o Porvir em 2026",
+     "resumo": "",
+     "link": "https://porvir.org/retrospectiva-porvir-2026/",
+     "imagem": "https://i0.wp.com/porvir.org/wp-content/uploads/2026/12/6-feitos-porvir-2026tiago-queiroz.jpg?fit=1024%2C576&ssl=1",
+     "data": "2026-12-23T14:42:11Z"
+    },
+    {
+     "assunto": "jogos",
+     "fonte": "Nintendo Blast",
+     "titulo": "Persona 4 Revival recebe segundo vídeo de roupas alternativas",
+     "resumo": "A ATLUS lançou um trailer de Persona 4 Revival apresentando uma segunda leva de roupas para os personagens. O vídeo \"Costume Change Vol. 2\" mostra algumas das…",
+     "link": "https://www.nintendoblast.com.br/2026/12/persona-4-revival-segundo-video-roupas.html",
+     "imagem": "https://lh3.googleusercontent.com/-7uzhwq8tabI/ayz42fcYlaI/AAAAAAAA-ac/odTWpBxj-8QhXhQittgDAHw-XAL8UIZUQCNcBGAsYHQ/s72-w640-h357-c/persona-4-revival-segundo-video-roupas.jpg",
+     "data": "2026-12-24T10:51:09Z"
+    }
+   ]
+  },
+  {
+   "quando": "2026-12-24T09:57:39Z",
+   "folga": "educacao",
+   "noticias": [
+    {
+     "assunto": "ciencia",
+     "fonte": "G1",
+     "titulo": "O que Brasil pode aprender com técnica chinesa ancestral que substitui o ar-condicionado",
+     "resumo": "O Brasil deve enfrentar dias de calor intenso durante a semana do Natal. Segundo o Instituto Nacional de Meteorologia (Inmet), as temperaturas devem permanecer acima da…",
+     "link": "https://g1.globo.com/ciencia/noticia/2026/12/24/o-que-brasil-pode-aprender-com-tecnica-chinesa-ancestral-que-substitui-o-ar-condicionado.ghtml",
+     "imagem": "https://s2-g1.glbimg.com/k-utWudVFyhfPNfKq6YtT2yHAJE=/i.s3.glbimg.com/v1/AUTH_59edd422c0c84a879bd37670ae4f538a/internal_photos/bs/2026/i/k/SbQHBAROKemLxsZAKQjw/o-patio-interno-das-casas-antigas-ajudava-a-refrescar-as-casas-no-sul-da-china.jpeg",
+     "data": "2026-12-24T11:00:00Z"
+    },
+    {
+     "assunto": "academico",
+     "fonte": "Jornal da Unicamp",
+     "titulo": "Pesquisador da Unicamp conquista 2º lugar no Prêmio Jovem Cientista 2026",
+     "resumo": "Lucas Lacerda de Souza, da Faculdade de Odontologia de Piracicaba (FOP) desenvolveu modelos de IA para diagnóstico de…",
+     "link": "https://jornal.unicamp.br/noticias/2026/12/17/pesquisador-da-unicamp-conquista-2o-lugar-no-premio-jovem-cientista-2026/",
+     "imagem": "https://jornal.unicamp.br/wp-content/uploads/sites/32/2026/12/Man_20261217_Jovem_Cientista-div-58-Capa-300x88.jpg",
+     "data": "2026-12-17T15:00:23Z"
+    },
+    {
+     "assunto": "saude",
+     "fonte": "Agência Brasil",
+     "titulo": "Remédio de alto custo contra 5 tipos de câncer pode chegar ao SUS",
+     "resumo": "O imunoterápico pembrolizumabe, que é de alto custo, pode chegar aos centros especializados de câncer do Sistema Único de Saúde (SUS) no primeiro semestre de 2027 para…",
+     "link": "https://agenciabrasil.ebc.com.br/saude/noticia/2026-12/remedio-de-alto-custo-contra-5-tipos-de-cancer-pode-chegar-ao-sus",
+     "imagem": "https://imagens.ebc.com.br/QF5kl6kc_RUcM7oJLJL-45cMFxM=/1170x700/smart/https://agenciabrasil.ebc.com.br/sites/default/files/thumbnails/image/_dsc8182_2.jpg?itok=itQVU1h_",
+     "data": "2026-12-23T19:55:00Z"
+    },
+    {
+     "assunto": "concursos",
+     "fonte": "Concursos no Brasil",
+     "titulo": "Prefeitura de Luisburgo (MG): 111 vagas em processo seletivo",
+     "resumo": "Processo seletivo Prefeitura de Luisburgo, em Minas Gerais, oferece 111 vagas e salários de até R$ 5.010,16. Confira os detalhes.",
+     "link": "https://concursosnobrasil.com/concursos/mg/2026/12/23/prefeitura-de-luisburgo-mg-111-vagas-em-processo-seletivo/",
+     "imagem": "https://concursosnobrasil.com/wp-content/uploads/2026/03/concursos-em-minas-gerais.jpg",
+     "data": "2026-12-23T15:40:54Z"
+    },
+    {
+     "assunto": "jogos",
+     "fonte": "MeuPlayStation",
+     "titulo": "Presente de Natal: Marvel’s Wolverine aparece por apenas R$ 150 na Amazon",
+     "resumo": "MeuPlayStation | Tudo sobre PS5 e PS4 no Brasil Jogo pode ser parcelado em até 4x sem juros; aproveite!",
+     "link": "https://meups.com.br/promocoes/presente-de-natal-marvels-wolverine-150-amazon/",
+     "imagem": "https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/81HieNgPHTL._AC_SL1500_.jpg",
+     "data": "2026-12-23T19:26:39Z"
+    }
+   ]
+  },
+  {
+   "quando": "2026-12-23T21:48:01Z",
+   "folga": "concursos",
+   "noticias": [
+    {
+     "assunto": "ciencia",
+     "fonte": "Superinteressante",
+     "titulo": "Tudo que sabemos sobre o coronavírus MERS detectado na China",
+     "resumo": "Em Urumqi, capital da região de Xinjiang, foram registrados os três primeiros casos no país desde 2015.",
+     "link": "https://super.abril.com.br/saude/tudo-que-sabemos-sobre-o-coronavirus-mers-detectado-na-china/",
+     "imagem": "https://super.abril.com.br/wp-content/uploads/2026/12/SI_coronavirus-MERS_site.jpg",
+     "data": "2026-12-23T21:00:41Z"
+    },
+    {
+     "assunto": "academico",
+     "fonte": "Superinteressante",
+     "titulo": "Cientistas descobrem efeito das nuvens que está aquecendo ainda mais o planeta",
+     "resumo": "Nuvens que trocam o dia pela noite colaboram para o aumento das temperaturas na Terra – uma mudança provavelmente causada pelo próprio aquecimento…",
+     "link": "https://super.abril.com.br/ciencia/cientistas-descobrem-efeito-das-nuvens-que-esta-aquecendo-ainda-mais-o-planeta/",
+     "imagem": "https://super.abril.com.br/wp-content/uploads/2024/12/3112-Nuvens-layout_site.jpg",
+     "data": "2026-12-23T19:00:52Z"
+    },
+    {
+     "assunto": "saude",
+     "fonte": "Folha de S.Paulo",
+     "titulo": "Goiás registra primeira morte por mpox em 2026",
+     "resumo": "A Secretaria de Estado da Saúde de Goiás (SES-GO) confirmou o primeiro óbito por mpox registrado no estado neste ano, nesta terça-feira (22).",
+     "link": "https://redir.folha.com.br/redir/online/equilibrioesaude/rss091/*https://www1.folha.uol.com.br/equilibrioesaude/2026/12/goias-registra-primeira-morte-por-mpox-em-2026.shtml",
+     "imagem": "",
+     "data": "2026-12-22T22:23:00Z"
+    },
+    {
+     "assunto": "educacao",
+     "fonte": "Porvir",
+     "titulo": "Quando estudantes assumem o papel de professores: uma experiência de inclusão",
+     "resumo": "",
+     "link": "https://porvir.org/estudantes-professores-experiencia-inclusao/",
+     "imagem": "https://i0.wp.com/porvir.org/wp-content/uploads/2026/12/geniais-prof-porvir-tatiana.jpg?fit=1024%2C576&ssl=1",
+     "data": "2026-12-23T16:59:38Z"
+    },
+    {
+     "assunto": "jogos",
+     "fonte": "Adrenaline",
+     "titulo": "Hollow Knight: Silksong – Steelslayer vai ser a segunda expansão gratuita do game",
+     "resumo": "Hollow Knight: Silksong vai receber a adição do assassino Sharpe, quase 10 anos após ele ser apresentado ao público",
+     "link": "https://www.adrenaline.com.br/games/hollow-knight-silksong-steelslayer-vai-ser-a-segunda-expansao-gratuita-do-game/",
+     "imagem": "https://www.adrenaline.com.br/wp-content/uploads/2026/12/Hollow-Knight-Silksong-Steelslayer-640x400.jpeg",
+     "data": "2026-12-23T12:21:07Z"
+    }
+   ]
+  },
+  {
+   "quando": "2026-12-23T09:57:09Z",
+   "folga": "saude",
+   "noticias": [
+    {
+     "assunto": "ciencia",
+     "fonte": "Folha de S.Paulo",
+     "titulo": "Como a matemática pode nos ajudar a embrulhar presentes melhor",
+     "resumo": "Você escolheu cuidadosamente os presentes . Separou tesoura, fita adesiva e até alguns rolos de papel coloridos para a ocasião. Mas, a menos que você seja um elfo…",
+     "link": "https://redir.folha.com.br/redir/online/ciencia/rss091/*https://www1.folha.uol.com.br/ciencia/2026/12/como-a-matematica-pode-nos-ajudar-a-embrulhar-presentes-melhor.shtml",
+     "imagem": "",
+     "data": "2026-12-22T13:47:00Z"
+    },
+    {
+     "assunto": "academico",
+     "fonte": "G1",
+     "titulo": "Anthropic divulga centenas de hipóteses de biologia criadas com IA e oferece até US$ 100 milhões para cientistas testarem",
+     "resumo": "A Anthropic, empresa que desenvolve a inteligência artificial Claude, divulgou nesta quinta-feira (17) centenas de hipóteses sobre biologia formuladas com a ajuda da IA…",
+     "link": "https://g1.globo.com/ciencia/noticia/2026/12/18/anthropic-divulga-centenas-de-hipoteses-de-biologia-criadas-com-ia-e-oferece-ate-us-100-milhoes-para-cientistas-testarem.ghtml",
+     "imagem": "https://s2-g1.glbimg.com/IC9YwNuyKyMsnvwzD-M26ECofgQ=/i.s3.glbimg.com/v1/AUTH_59edd422c0c84a879bd37670ae4f538a/internal_photos/bs/2026/v/3/AhqUqVR7SBGWwGMBWqrA/whatsapp-image-2026-12-18-at-8.38.48-am.jpeg",
+     "data": "2026-12-18T14:50:53Z"
+    },
+    {
+     "assunto": "concursos",
+     "fonte": "Estratégia Concursos",
+     "titulo": "Concurso Banco do Nordeste: FGV é a banca; 744 vagas!",
+     "resumo": "Provas serão aplicadas em 33 cidades distintas; haverá vagas para Analista Bancário e Especialista Técnico do Concurso Banco do Nordeste 2027 Quem está em busca de…",
+     "link": "https://concursos.estrategia.com/portal/concurso-bnb/",
+     "imagem": "https://dhg1h5j42swfq.cloudfront.net/2023/12/07154107/whatsapp_13851.png",
+     "data": "2026-12-22T21:27:00Z"
+    },
+    {
+     "assunto": "educacao",
+     "fonte": "Agência Brasil",
+     "titulo": "Brasileira se torna primeira mestra surdocega da América Latina",
+     "resumo": "O ano era 1992, a cidade era Itabuna, no sul da Bahia. Grávida de seis meses, Sandra Farias deu à luz duas meninas, Janinne e Jéssica. Em decorrência da prematuridade do…",
+     "link": "https://agenciabrasil.ebc.com.br/educacao/noticia/2026-12/brasileira-se-torna-primeira-mestra-surdocega-da-america-latina",
+     "imagem": "https://imagens.ebc.com.br/K9coit8vIFXHlDtvttMjOg5bI0A=/1170x700/smart/https://agenciabrasil.ebc.com.br/sites/default/files/thumbnails/image/2026/12/22/bedd6a90-70b6-4a51-8a25-49f9f49dffc7.jpg?itok=QdXx5sOu",
+     "data": "2026-12-22T19:54:00Z"
+    },
+    {
+     "assunto": "jogos",
+     "fonte": "IGN Brasil",
+     "titulo": "Remake de Star Wars: Knights of the Old Republic fará alterações com base no universo expandido, incluindo KOTOR 2",
+     "resumo": "O codiretor Ivan Zorkić afirmou que as mudanças foram feitas para adicionar mais “detalhes” a certos pontos da trama e para dar mais destaque a algumas reviravoltas na…",
+     "link": "https://br.ign.com/star-wars-knights-of-the-old-republic-remake/158710/star-wars-knights-of-the-old-republic-remake-will-make-changes-based-on-the-expanded-lore-including",
+     "imagem": "https://sm.ign.com/ign_br/news/s/star-wars-/star-wars-knights-of-the-old-republic-remake-will-make-chang_umf8.jpg",
+     "data": "2026-12-22T14:44:05Z"
+    }
+   ]
+  },
+  {
+   "quando": "2026-12-22T21:46:55Z",
+   "folga": "academico",
+   "noticias": [
+    {
+     "assunto": "ciencia",
+     "fonte": "G1",
+     "titulo": "7 das maiores descobertas científicas de 2026 — e uma revelação exclusiva",
+     "resumo": "De partículas minúsculas a novas espécies de animais e plantas, 2026 trouxe uma série de descobertas científicas a celebrar. Confira sete dos principais avanços…",
+     "link": "https://g1.globo.com/ciencia/noticia/2026/12/22/7-das-maiores-descobertas-cientificas-de-2026-e-uma-revelacao-exclusiva.ghtml",
+     "imagem": "https://s2-g1.glbimg.com/YH9ITRzWdbio8wU3ROscrEuXc8U=/i.s3.glbimg.com/v1/AUTH_59edd422c0c84a879bd37670ae4f538a/internal_photos/bs/2026/o/4/eCqSA1QBGmVVIxNwg1Zg/nauf.png",
+     "data": "2026-12-22T20:43:57Z"
+    },
+    {
+     "assunto": "saude",
+     "fonte": "Veja Saúde",
+     "titulo": "Sandra Annenberg revela retirada de condrossarcoma; entenda o que é o tumor",
+     "resumo": "Jornalista descobriu câncer no fêmur após uma queda. Entenda as características e o tratamento da doença",
+     "link": "https://saude.abril.com.br/medicina/sandra-annenberg-cancer-condrossarcoma/",
+     "imagem": "https://saude.abril.com.br/wp-content/uploads/2026/12/sandra-annenberg.jpg",
+     "data": "2026-12-22T19:26:08Z"
+    },
+    {
+     "assunto": "concursos",
+     "fonte": "Concursos no Brasil",
+     "titulo": "Concurso UENP (PR): instituição abre 20 vagas para professores",
+     "resumo": "Concurso da Universidade Estadual do Norte do Paraná prevê vencimentos que chegam a R$ 17,3 mil mensais.",
+     "link": "https://concursosnobrasil.com/concursos/pr/2026/12/22/concurso-uenp-pr-abre-20-vagas-para-professores/",
+     "imagem": "https://concursosnobrasil.com/wp-content/uploads/2026/03/concursos-publicos.jpg",
+     "data": "2026-12-22T15:11:49Z"
+    },
+    {
+     "assunto": "educacao",
+     "fonte": "Porvir",
+     "titulo": "11 livros para fortalecer o letramento racial na infância",
+     "resumo": "",
+     "link": "https://porvir.org/livros-letramento-racial-infancia/",
+     "imagem": "https://i0.wp.com/porvir.org/wp-content/uploads/2026/12/letramento-racial-lista-rafael-kindel-media.jpg?fit=1024%2C576&ssl=1",
+     "data": "2026-12-22T12:00:00Z"
+    },
+    {
+     "assunto": "jogos",
+     "fonte": "Adrenaline",
+     "titulo": "Filme de The Legend of Zelda ganha primeiro trailer; confira agora!",
+     "resumo": "A adaptação live action de The Legend of Zelda promete preservar elementos de capítulos variados da série",
+     "link": "https://www.adrenaline.com.br/games/filme-de-the-legend-of-zelda-ganha-primeiro-trailer-confira-agora/",
+     "imagem": "https://www.adrenaline.com.br/wp-content/uploads/2026/12/Filme-Zelda-Primeiro-Trailer-640x400.jpg",
+     "data": "2026-12-22T14:52:35Z"
+    }
+   ]
+  },
+  {
+   "quando": "2026-12-22T12:53:48Z",
+   "folga": "ciencia",
+   "noticias": [
+    {
+     "assunto": "academico",
+     "fonte": "Folha de S.Paulo",
+     "titulo": "Graduação em medicina exige dedicação integral e empatia além de domínio técnico",
+     "resumo": "Quando decidiu trocar biotecnologia por medicina , Raphael Venturi, hoje com 26 anos e estudante do sexto ano da USP ( Universidade de São Paulo), buscava uma formação…",
+     "link": "https://redir.folha.com.br/redir/online/educacao/rss091/*https://www1.folha.uol.com.br/educacao/2026/12/graduacao-em-medicina-exige-dedicacao-integral-e-empatia-alem-de-dominio-tecnico.shtml",
+     "imagem": "",
+     "data": "2026-12-22T09:00:00Z"
+    },
+    {
+     "assunto": "saude",
+     "fonte": "Agência Brasil",
+     "titulo": "São Paulo distribui 2.800 frascos de vacina contra vírus Mpox",
+     "resumo": "O estado de São Paulo distribuiu nesta semana mais 2.800 frascos do imunizante contra o vírus Mpox. A maior parte das doses (2 mil) foi encaminhada para a capital…",
+     "link": "https://agenciabrasil.ebc.com.br/saude/noticia/2026-12/sao-paulo-distribui-2800-frascos-de-vacina-contra-virus-mpox",
+     "imagem": "https://imagens.ebc.com.br/kh6Qp3RvA-7HW6epbWIbGj0BNRU=/1170x700/smart/https://agenciabrasil.ebc.com.br/sites/default/files/thumbnails/image/2026/12/18/3aa2f8f8-7c59-41ae-9423-35b09af2a03d.jpeg?itok=9w2FVhtQ",
+     "data": "2026-12-22T11:06:00Z"
+    },
+    {
+     "assunto": "concursos",
+     "fonte": "Gran Concursos",
+     "titulo": "Concurso SME Nova Ponte MG: edital publicado com 89 vagas!",
+     "resumo": "O edital do Concurso SME Nova Ponte MG, da Prefeitura Municipal de Nova Ponte, em Minas Gerais, acaba de ser publicado para o provimento de cargos efetivos e formação de…",
+     "link": "https://blog.grancursosonline.com.br/concurso-sme-nova-ponte-mg/",
+     "imagem": "https://blog-preparatorio-static.infra.grancursosonline.com.br/wp-content/uploads/2024/02/14132953/saiu-edital-concurso-publicado-gran-450x270.jpg",
+     "data": "2026-12-21T20:41:51Z"
+    },
+    {
+     "assunto": "educacao",
+     "fonte": "G1",
+     "titulo": "Encceja 2026: resultados individuais são divulgados; veja como consultar a nota",
+     "resumo": "O Instituto Nacional de Estudos e Pesquisas Educacionais Anísio Teixeira (Inep) divulgou, nesta segunda-feira (21), os resultados individuais do Exame Nacional para…",
+     "link": "https://g1.globo.com/educacao/noticia/2026/12/21/encceja-2026-resultados-individuais-sao-divulgados-veja-como-consultar-a-nota.ghtml",
+     "imagem": "https://s2-g1.glbimg.com/SLgZWVL7chIZxJdEvlnAbeBYgkg=/i.s3.glbimg.com/v1/AUTH_59edd422c0c84a879bd37670ae4f538a/internal_photos/bs/2023/l/p/j4pc5qQNGol3xbJ7Xb6g/cdp3.jpg",
+     "data": "2026-12-21T21:38:41Z"
+    },
+    {
+     "assunto": "jogos",
+     "fonte": "Nintendo Blast",
+     "titulo": "Divinity: Original Sin 2 aproxima jogadores de Switch e Switch 2 com multiplayer entre gerações",
+     "resumo": "Divinity: Original Sin 2 recebeu uma pequena atualização que adiciona suporte ao multiplayer entre gerações de consoles. Com a novidade, jogadores da versão original de…",
+     "link": "https://www.nintendoblast.com.br/2026/12/divinity-original-sin-2-aproxima-jogadores-de-switch-e-switch2-com-multiplayer-entre-geracoes.html",
+     "imagem": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEg23ogK75Z2R5CDlzwQ96WPPOxNEImLgQVlhUy5P0g1AxZWlEe_T9W57BrZBodZb8C9Cl_hvDz9_iAnuyB-7sxIdsr2T8wbeBZ2I6g0EExMQP3qbCutnKORLEquI557LFZDQfXyXrYmuAiNPg0lRf_GAeq6ZprGtbUfjymbOPTjVtHHFrqlje4gUIUzPpbL/s72-w640-h360-c/original%20sin%20divinity%20II.jpg",
+     "data": "2026-12-22T12:37:34Z"
+    }
+   ]
+  }
+ ]
+}
